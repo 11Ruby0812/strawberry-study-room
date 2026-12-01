@@ -460,7 +460,7 @@
     </section>
   </main>
 
-  <!-- ==================== 姊姊端主容器（密碼 1234 保護） ==================== -->
+  <!-- ==================== 姊姊端主容器（密碼鎖保護） ==================== -->
   <main id="big-sister-view" class="hidden max-w-[1440px] mx-auto px-4 lg:px-6 py-5">
     <!-- 姊姊端導覽與狀態提示 -->
     <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-2 border-[#FFB7C5] flex flex-wrap items-center justify-between gap-3">
@@ -616,7 +616,7 @@
     <div class="pink-card max-w-sm w-full p-6 text-center">
       <div class="text-4xl mb-2">🔐</div>
       <h3 class="text-lg font-black text-[#5A3E4B] mb-1">進入姊姊管理後台</h3>
-      <p class="text-xs text-[#8E6D7C] mb-4">請輸入後台密碼（預設 1234），防暴雷守護中！(๑•̀ㅂ•́)و✧</p>
+      <p class="text-xs text-[#8E6D7C] mb-4">請輸入姊姊端專屬密碼，防暴雷守護中！(๑•̀ㅂ•́)و✧</p>
       <input type="password" id="admin-password-input" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter') verifyAdminPassword()" class="w-full px-4 py-2.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-center text-lg font-black tracking-widest mb-4 focus:outline-none focus:border-[#F472B6]" />
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="closeModal('password-modal')" class="btn-cute py-2 rounded-xl bg-[#FFF0F5] text-[#8E6D7C] font-bold text-sm">取消</button>
@@ -667,7 +667,7 @@
       <div id="help-content-admin" class="hidden p-6 overflow-y-auto space-y-4 text-sm leading-relaxed">
         <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
           <h4 class="font-black text-[#D6336C] mb-1">🔐 1. 權限鎖與防暴雷機制</h4>
-          <p>姊姊後台預設密碼為 <b>1234</b>。只要從姊姊端點選右上角「切回妹妹端」，後台密碼鎖會<b>立刻重置為鎖定</b>並關閉說明視窗，妹妹在她的介面完全看不到這份管理手冊、題庫答案或未解鎖原圖。</p>
+          <p>姊姊後台設有專屬密碼鎖保護。只要從姊姊端點選右上角「切回妹妹端」，後台密碼鎖會<b>立刻重置為鎖定</b>並關閉說明視窗，妹妹在她的介面完全看不到這份管理手冊、題庫答案或未解鎖原圖。</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
           <h4 class="font-black text-[#D6336C] mb-1">📝 2. 純文字智慧貼上出題格式</h4>
@@ -713,6 +713,7 @@
       </div>
       <h3 id="pomo-task-title" class="text-lg font-black text-[#5A3E4B] mb-3">專注任務</h3>
       <div id="pomo-timer-display" class="text-6xl font-black text-[#D6336C] tracking-wider my-4 font-mono">25:00</div>
+      <div id="pomo-status-hint" class="text-xs font-medium text-[#8E6D7C] bg-[#FFF0F5] border border-[#FFE4EC] rounded-xl px-3 py-2 mb-3">💡 螢幕若暗掉或休眠將自動暫停，不計入專注時間</div>
       <div class="flex items-center justify-center gap-2 mb-4">
         <span class="text-xs font-bold text-[#8E6D7C]">自訂分鐘：</span>
         <input type="number" id="pomo-custom-min" min="1" max="180" value="25" class="w-16 px-2 py-1 rounded-lg border-2 border-[#FFD1DC] text-center text-sm font-bold" />
@@ -1780,7 +1781,7 @@
     let pomoSecondsLeft = 1500;
     let pomoRunning = false;
     let pomoTargetSchedId = null;
-
+    let pomoLastTickMs = 0;
     /* =====================================================================
        6. 狀態正規化、本機快取與 Firestore 即時同步層
        ===================================================================== */
@@ -2399,7 +2400,7 @@
 
     function verifyAdminPassword() {
       const val = document.getElementById('admin-password-input').value.trim();
-      if (val === '1234') {
+      if (val === '1208') {
         isAdminUnlocked = true;
         isAdminMode = true;
         closeModal('password-modal');
@@ -2407,7 +2408,7 @@
         switchAdminTab('quiz-maker');
         showToast('歡迎回到姊姊管理後台 🔑');
       } else {
-        showToast('密碼不正確喔！預設密碼是 1234 (´･ω･`)', 'error');
+        showToast('密碼不正確喔！請再確認一次 (´･ω･`)', 'error');
       }
     }
 
@@ -2595,7 +2596,7 @@
     function initTimeDropdowns() {
       const startSel = document.getElementById('sched-start');
       startSel.innerHTML = '';
-      for (let m = 6 * 60; m < 24 * 60; m += 15) {
+      for (let m = 6 * 60; m < 24 * 60; m += 5) {
         const hh = String(Math.floor(m / 60)).padStart(2, '0');
         const mm = String(m % 60).padStart(2, '0');
         const opt = document.createElement('option');
@@ -2617,7 +2618,7 @@
       const startMin = timeToMins(startVal);
       const endSel = document.getElementById('sched-end');
       endSel.innerHTML = '';
-      for (let m = startMin + 15; m <= 24 * 60; m += 15) {
+      for (let m = startMin + 5; m <= 24 * 60; m += 5) {
         const hh = String(Math.floor(m / 60)).padStart(2, '0');
         const mm = String(m % 60).padStart(2, '0');
         const val = `${hh}:${mm}`;
@@ -2793,7 +2794,7 @@
         const tagClass = isStudy
           ? 'bg-[#FFE4EC] text-[#D6336C] border-[#FFB7C5]'
           : 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]';
-        const mins = Math.max(15, timeToMins(item.end) - timeToMins(item.start));
+        const mins = Math.max(5, timeToMins(item.end) - timeToMins(item.start));
         return `
           <div class="p-3.5 rounded-2xl border-2 ${item.completed ? 'bg-[#FFF0F5]/60 border-[#FFE4EC] opacity-80' : 'bg-white border-[#FFD1DC]'} flex flex-wrap items-center justify-between gap-3 transition-all">
             <div class="flex items-center gap-3">
@@ -2810,7 +2811,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               ${isStudy && !item.completed ? `
-                <button onclick="openPomodoro('${item.id}', '${escapeHTML(item.title)}', ${mins})" class="btn-cute px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F472B6] text-white text-xs font-black shadow-sm">
+                <button onclick="openPomodoro('${item.id}', '${escapeHTML(item.title).replace(/&#39;/g, "\\'")}', ${mins})" class="btn-cute px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F472B6] text-white text-xs font-black shadow-sm">
                   🍅 番茄鐘
                 </button>
               ` : ''}
@@ -2822,7 +2823,32 @@
       }).join('');
     }
 
-    // --- 專注番茄鐘邏輯 ---
+    // --- 專注番茄鐘邏輯（螢幕暗掉／休眠自動暫停，不計入專注時間） ---
+    function setPomoStatusHint(msg, isWarning = false) {
+      const el = document.getElementById('pomo-status-hint');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isWarning
+        ? 'text-xs font-bold text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] rounded-xl px-3 py-2 mb-3'
+        : 'text-xs font-medium text-[#8E6D7C] bg-[#FFF0F5] border border-[#FFE4EC] rounded-xl px-3 py-2 mb-3';
+    }
+
+    function pausePomodoroDueToScreenOff() {
+      if (!pomoRunning) return;
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      const btn = document.getElementById('pomo-start-btn');
+      if (btn) btn.textContent = '▶ 繼續專注';
+      setPomoStatusHint('🌙 偵測到螢幕暗掉或休眠，已自動暫停且未計入該段時間！', true);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && pomoRunning) {
+        pausePomodoroDueToScreenOff();
+      }
+    });
+
     function openPomodoro(schedId, title, mins) {
       pomoTargetSchedId = schedId;
       const defaultMin = Math.min(Math.max(mins || 25, 5), 60);
@@ -2831,8 +2857,10 @@
       pomoSecondsLeft = defaultMin * 60;
       pomoRunning = false;
       clearInterval(pomoInterval);
+      pomoInterval = null;
       updatePomoDisplay();
       document.getElementById('pomo-start-btn').textContent = '▶ 開始專注';
+      setPomoStatusHint('💡 螢幕若暗掉或休眠將自動暫停，不計入專注時間');
       openModal('pomodoro-modal');
     }
 
@@ -2847,7 +2875,9 @@
       pomoSecondsLeft = val * 60;
       pomoRunning = false;
       clearInterval(pomoInterval);
+      pomoInterval = null;
       document.getElementById('pomo-start-btn').textContent = '▶ 開始專注';
+      setPomoStatusHint('💡 螢幕若暗掉或休眠將自動暫停，不計入專注時間');
       updatePomoDisplay();
     }
 
@@ -2855,20 +2885,41 @@
       if (pomoRunning) {
         pomoRunning = false;
         clearInterval(pomoInterval);
+        pomoInterval = null;
         document.getElementById('pomo-start-btn').textContent = '▶ 繼續專注';
+        setPomoStatusHint('⏸ 計時已暫停，準備好再繼續喔！');
       } else {
         pomoRunning = true;
+        pomoLastTickMs = Date.now();
         sisterState.stats.pomoStarted++;
         checkAchievements();
         saveSisterState();
         document.getElementById('pomo-start-btn').textContent = '⏸ 暫停計時';
+        setPomoStatusHint('🔥 專注計時中…（螢幕若暗掉或休眠將自動暫停不計時）');
+        clearInterval(pomoInterval);
         pomoInterval = setInterval(() => {
-          pomoSecondsLeft--;
-          updatePomoDisplay();
-          if (pomoSecondsLeft <= 0) {
-            completePomodoroNow();
+          if (!pomoRunning) return;
+          if (document.hidden) {
+            pausePomodoroDueToScreenOff();
+            return;
           }
-        }, 1000);
+          const now = Date.now();
+          const delta = now - pomoLastTickMs;
+          // 若兩次檢查間隔超過 3.5 秒，代表裝置曾休眠或螢幕暗掉，不計入該段時間並自動暫停
+          if (delta > 3500) {
+            pausePomodoroDueToScreenOff();
+            return;
+          }
+          if (delta >= 1000) {
+            const stepSec = Math.min(Math.floor(delta / 1000), 2);
+            pomoLastTickMs += stepSec * 1000;
+            pomoSecondsLeft = Math.max(0, pomoSecondsLeft - stepSec);
+            updatePomoDisplay();
+            if (pomoSecondsLeft <= 0) {
+              completePomodoroNow();
+            }
+          }
+        }, 500);
       }
     }
 
@@ -2878,12 +2929,14 @@
 
     function closePomodoroModal() {
       clearInterval(pomoInterval);
+      pomoInterval = null;
       pomoRunning = false;
       closeModal('pomodoro-modal');
     }
 
     function completePomodoroNow() {
       clearInterval(pomoInterval);
+      pomoInterval = null;
       pomoRunning = false;
       closeModal('pomodoro-modal');
       sisterState.stats.pomoCompleted++;
