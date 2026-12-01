@@ -1,0 +1,4234 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎀 草莓牛奶讀書應援站 × 雲端即時同步版 🎀</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase Compat SDK v10（避免 ES Module 與 inline onclick 作用域衝突） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+  <!-- Google Fonts：台灣繁體中文與圓潤英數 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Quicksand:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --pink-macaron: #FFD1DC;
+      --pink-macaron-deep: #FFB7C5;
+      --pink-sakura: #FFF0F5;
+      --pink-sakura-mid: #FFE4EC;
+      --milk-white: #FFFAFC;
+      --rose-text: #5A3E4B;
+      --rose-muted: #8E6D7C;
+      --rose-accent: #F472B6;
+    }
+
+    body {
+      font-family: 'Quicksand', 'Noto Sans TC', sans-serif;
+      background-color: var(--pink-sakura);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(255, 209, 220, 0.45) 0%, transparent 32%),
+        radial-gradient(circle at 88% 12%, rgba(255, 183, 197, 0.38) 0%, transparent 30%),
+        radial-gradient(circle at 82% 85%, rgba(255, 228, 236, 0.65) 0%, transparent 36%);
+      color: var(--rose-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 柔和馬卡龍圓角卡片 */
+    .pink-card {
+      background: rgba(255, 250, 252, 0.94);
+      border: 2px solid #FFE4EC;
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 28px -8px rgba(244, 114, 182, 0.16), 0 4px 10px -4px rgba(90, 62, 75, 0.05);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .pink-card:hover {
+      box-shadow: 0 14px 32px -8px rgba(244, 114, 182, 0.24), 0 6px 14px -4px rgba(90, 62, 75, 0.07);
+    }
+
+    /* 可愛按鈕微彈跳 */
+    .btn-cute {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .btn-cute:hover {
+      transform: translateY(-2px);
+    }
+    .btn-cute:active {
+      transform: scale(0.95);
+    }
+
+    /* 頭像彈跳動畫 */
+    @keyframes boing {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.16, 0.88) rotate(-4deg); }
+      55% { transform: scale(0.92, 1.1) rotate(4deg); }
+      75% { transform: scale(1.05, 0.97) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-boing {
+      animation: boing 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 柔和浮動動畫 */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSoft 3.2s ease-in-out infinite;
+    }
+
+    /* 彩帶粒子動畫 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0.2; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    /* 自訂粉嫩捲軸 */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF0F5;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FFB7C5;
+      border-radius: 999px;
+      border: 2px solid #FFF0F5;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F472B6;
+    }
+
+    /* 藝廊畫布防右鍵與防選取 */
+    .no-peek-canvas {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-200 selection:text-rose-900">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#FFFAFC]/92 border-b-2 border-[#FFE4EC] shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 網站標題與狀態徽章 -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFB7C5] to-[#F472B6] flex items-center justify-center text-2xl shadow-md text-white animate-float">
+          🎀
+        </div>
+        <div>
+          <h1 class="text-lg lg:text-xl font-black tracking-tight text-[#5A3E4B] flex flex-wrap items-center gap-2">
+            <span>草莓牛奶讀書應援站</span>
+            <span id="mode-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-bold">🎀 妹妹端</span>
+            <span id="cloud-status-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A]">🔄 同步中...</span>
+          </h1>
+          <p class="text-xs text-[#8E6D7C]">讀書計劃 × 測驗練習 × 20位推角成就應援 (ﾉ>ω<)ﾉ</p>
+        </div>
+      </div>
+
+      <!-- 數值儀表板 + 操作按鈕 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 應援代幣 -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0F5] border-2 border-[#FFD1DC] shadow-sm" title="應援代幣餘額">
+          <span class="text-base">🪙</span>
+          <span class="text-xs font-bold text-[#8E6D7C]">代幣</span>
+          <span id="nav-tokens" class="text-sm font-black text-[#D6336C]">0</span>
+        </div>
+
+        <!-- 已累計簽到天數 -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0F5] border-2 border-[#FFD1DC] shadow-sm" title="累計開啟網站簽到天數">
+          <span class="text-base">📅</span>
+          <span id="nav-checkin-days" class="text-xs font-black text-[#D6336C]">已累計簽到 1 天</span>
+        </div>
+
+        <!-- 成就進度 -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF0F5] border-2 border-[#FFD1DC] shadow-sm cursor-pointer btn-cute" onclick="switchSisterTab('toybox')" title="前往 💕安妮的玩具箱💕">
+          <span class="text-base">🏆</span>
+          <span class="text-xs font-bold text-[#8E6D7C]">成就</span>
+          <span id="nav-ach-count" class="text-sm font-black text-[#D6336C]">0 / 200</span>
+        </div>
+
+        <!-- 使用說明 -->
+        <button onclick="openHelpModal()" class="btn-cute px-3 py-2 rounded-full bg-white border-2 border-[#FFD1DC] text-[#5A3E4B] hover:bg-[#FFF0F5] text-xs lg:text-sm font-bold flex items-center gap-1 shadow-sm">
+          <span>📖</span><span>此網頁使用說明</span>
+        </button>
+
+        <!-- JSON 備份／搬家匯出與匯入 -->
+        <button id="btn-export-json" onclick="handleExportJSON()" class="btn-cute px-3 py-2 rounded-full bg-[#FFE4EC] hover:bg-[#FFD1DC] text-[#5A3E4B] text-xs lg:text-sm font-bold flex items-center gap-1 shadow-sm" title="匯出備份檔">
+          <span>📤</span><span id="export-label">匯出進度回報</span>
+        </button>
+        <label class="btn-cute cursor-pointer px-3 py-2 rounded-full bg-white border-2 border-[#FFB7C5] hover:bg-[#FFF0F5] text-[#5A3E4B] text-xs lg:text-sm font-bold flex items-center gap-1 shadow-sm" title="匯入舊版 JSON 並自動搬家到雲端">
+          <span>📥</span><span id="import-label">匯入資料／搬家</span>
+          <input type="file" id="json-import-input" accept=".json" class="hidden" onchange="handleImportJSON(event)" />
+        </label>
+
+        <!-- 雙端切換按鈕 -->
+        <button id="btn-switch-mode" onclick="toggleRoleMode()" class="btn-cute px-4 py-2 rounded-full bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-xs lg:text-sm font-black shadow-md flex items-center gap-1.5">
+          <span id="switch-mode-icon">🔑</span><span id="switch-mode-text">切換姊姊端</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 妹妹端主容器（預設首頁） ==================== -->
+  <main id="sister-view" class="max-w-[1440px] mx-auto px-4 lg:px-6 py-5">
+    <!-- 妹妹端分頁導覽列 -->
+    <nav class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex flex-wrap gap-2 bg-white/85 p-1.5 rounded-2xl border-2 border-[#FFE4EC] shadow-sm">
+        <button onclick="switchSisterTab('dashboard')" id="tab-btn-dashboard" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>🏠</span><span>今日應援 ＆ 讀書行事曆</span>
+        </button>
+        <button onclick="switchSisterTab('quiz')" id="tab-btn-quiz" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>📝</span><span>考題練習 ＆ 🔥錯題大復仇</span>
+          <span id="badge-explained-count" class="hidden text-xs px-2 py-0.5 rounded-full bg-rose-500 text-white font-black">0</span>
+        </button>
+        <button onclick="switchSisterTab('toybox')" id="tab-btn-toybox" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>💕</span><span>安妮的玩具箱（200成就）</span>
+        </button>
+        <button onclick="switchSisterTab('gallery')" id="tab-btn-gallery" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>🖼️</span><span>推角們的藝廊</span>
+        </button>
+      </div>
+
+      <!-- 今日日期與勞逸結合提示 -->
+      <div class="flex items-center gap-2 text-xs font-bold text-[#8E6D7C] bg-white/85 px-4 py-2 rounded-2xl border-2 border-[#FFE4EC]">
+        <span>🌸 今天是 <span id="today-date-display" class="text-[#D6336C]"></span></span>
+        <span>｜</span>
+        <span class="text-[#D6336C]">努力讀書也要記得休息喔 ٩(ˊᗜˋ*)و</span>
+      </div>
+    </nav>
+
+    <!-- 分頁 1：今日應援看板 ＆ 時段型讀書行事曆 -->
+    <section id="sister-tab-dashboard" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- 左欄（4 格）：今日推角應援看板 + 努力進度儀表板 -->
+      <div class="lg:col-span-4 space-y-5">
+        <!-- 今日推角應援看板 -->
+        <div class="pink-card p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-black text-[#5A3E4B] flex items-center gap-2">
+              <span>✨</span><span>今日推角應援看板</span>
+            </h2>
+            <span id="duty-egg-badge" class="text-xs px-2.5 py-1 rounded-full bg-[#FFF0F5] border border-[#FFD1DC] text-[#D6336C] font-bold">
+              🎁 戳頭像領彩蛋！
+            </span>
+          </div>
+
+          <div class="flex flex-col items-center text-center">
+            <div id="duty-avatar-wrapper" onclick="pokeDutyCharacter()" class="cursor-pointer relative group mb-3" title="點我互動領幸運彩蛋！(ﾉ>ω<)ﾉ">
+              <div id="duty-avatar" class="w-32 h-32 rounded-full border-4 border-[#FFB7C5] shadow-lg flex items-center justify-center text-5xl overflow-hidden transition-transform group-hover:scale-105"></div>
+              <span class="absolute -bottom-1 -right-1 bg-white border-2 border-[#FFB7C5] rounded-full px-2 py-0.5 text-xs font-bold text-[#D6336C] shadow">
+                戳我 (｡•̀ᴗ-)✧
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-1">
+              <h3 id="duty-name" class="text-xl font-black text-[#5A3E4B]">角色名稱</h3>
+              <span id="duty-emoji-tag" class="text-xl">🌟</span>
+            </div>
+            <p id="duty-role-tag" class="text-xs font-bold text-[#8E6D7C] bg-[#FFF0F5] px-3 py-0.5 rounded-full mb-4">今日值日生</p>
+
+            <!-- 推角悄悄話氣泡 -->
+            <div class="w-full bg-white border-2 border-[#FFD1DC] rounded-2xl p-4 text-left shadow-inner mb-4">
+              <div class="text-xs font-bold text-[#F472B6] mb-1 flex items-center justify-between">
+                <span>💬 推角悄悄話</span>
+                <span id="duty-line-category" class="bg-[#FFF0F5] px-2 py-0.5 rounded-full">日常應援</span>
+              </div>
+              <p id="duty-quote" class="text-sm leading-relaxed font-medium text-[#5A3E4B] min-h-[3.5rem]">
+                正在召喚今日值日生...
+              </p>
+            </div>
+
+            <!-- 切換值日生 -->
+            <div class="w-full grid grid-cols-2 gap-2.5">
+              <button onclick="randomDutyCharacter()" class="btn-cute py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#FFB7C5] to-[#F472B6] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
+                <span>🎲</span><span>隨機抽取</span>
+              </button>
+              <button onclick="openCharPickerModal()" class="btn-cute py-2.5 px-3 rounded-xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-[#5A3E4B] hover:bg-[#FFE4EC] font-bold text-sm flex items-center justify-center gap-1.5">
+                <span>💖</span><span>手動自選</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 今日努力儀表板小卡 -->
+        <div class="pink-card p-5">
+          <h3 class="text-base font-black text-[#5A3E4B] mb-3 flex items-center gap-2">
+            <span>🍓</span><span>今日自律與勞逸結合小進度</span>
+          </h3>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="bg-[#FFF0F5] rounded-2xl p-3 border border-[#FFE4EC] text-center">
+              <div class="text-xs font-bold text-[#8E6D7C]">📚 今日讀書完成</div>
+              <div id="stat-today-study" class="text-2xl font-black text-[#D6336C] mt-1">0 / 0</div>
+            </div>
+            <div class="bg-[#F0FDF4] rounded-2xl p-3 border border-[#DCFCE7] text-center">
+              <div class="text-xs font-bold text-[#4D7C0F]">☕ 今日休息完成</div>
+              <div id="stat-today-rest" class="text-2xl font-black text-[#15803D] mt-1">0 / 0</div>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl p-3 border border-[#FFE4EC] text-xs text-[#8E6D7C] space-y-1.5">
+            <div class="flex justify-between">
+              <span>📅 累計簽到天數：</span>
+              <span id="stat-checkin-days" class="font-black text-[#D6336C]">已累計簽到 1 天</span>
+            </div>
+            <div class="flex justify-between">
+              <span>🔥 累計完成讀書時段：</span>
+              <span id="stat-total-study" class="font-black text-[#5A3E4B]">0 次</span>
+            </div>
+            <div class="flex justify-between">
+              <span>🍅 番茄鐘專注完成：</span>
+              <span id="stat-total-pomo" class="font-black text-[#5A3E4B]">0 次</span>
+            </div>
+            <div class="flex justify-between">
+              <span>✨ 累計答對題數：</span>
+              <span id="stat-total-correct" class="font-black text-[#5A3E4B]">0 題</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右欄（8 格）：時段型讀書行事曆 -->
+      <div class="lg:col-span-8 pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h2 class="text-xl font-black text-[#5A3E4B] flex items-center gap-2">
+              <span>📅</span><span>時段型讀書行事曆（勞逸結合版）</span>
+            </h2>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">完成 1 個「📚 讀書」+1 代幣，當天有完成「☕ 休息」額外再 +1 勞逸結合獎勵幣喔！(๑•̀ㅂ•́)و✧</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="shiftCalendarDate(-1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">◀ 前一天</button>
+            <input type="date" id="calendar-date-picker" onchange="renderCalendar()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+            <button onclick="shiftCalendarDate(1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">後一天 ▶</button>
+          </div>
+        </div>
+
+        <!-- 新增／編輯行程表單 -->
+        <div class="bg-[#FFF0F5]/80 border-2 border-[#FFE4EC] rounded-2xl p-4 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <span id="schedule-form-title" class="text-sm font-black text-[#D6336C]">➕ 新增今日行程</span>
+            <button id="btn-cancel-edit" onclick="cancelEditSchedule()" class="hidden text-xs font-bold text-[#8E6D7C] hover:text-[#D6336C] underline">取消編輯</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">類型標籤</label>
+              <select id="sched-type" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]">
+                <option value="study">📚 讀書／任務</option>
+                <option value="rest">☕ 休息／放鬆</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">開始時間</label>
+              <select id="sched-start" onchange="syncEndTimeOptions()" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">結束時間</label>
+              <select id="sched-end" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">行程內容</label>
+              <input type="text" id="sched-title" placeholder="例如：背英文單字 30 個" onkeydown="if(event.key==='Enter') saveScheduleItem()" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+            </div>
+            <div class="md:col-span-2">
+              <button onclick="saveScheduleItem()" id="btn-save-sched" class="btn-cute w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-sm">
+                ✨ 加入行程
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 行程列表 -->
+        <div id="calendar-list" class="space-y-3 min-h-[260px]"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：考題練習區 ＆「🆘 姊姊幫幫我」＆「🔥 錯題大復仇」 -->
+    <section id="sister-tab-quiz" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左側題組選單（4 格） -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="pink-card p-5">
+            <h2 class="text-lg font-black text-[#5A3E4B] mb-3 flex items-center gap-2">
+              <span>📚</span><span>測驗題組清單</span>
+            </h2>
+            <div id="quiz-pack-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 錯題大復仇入口 -->
+          <div class="pink-card p-5 bg-gradient-to-br from-[#FFF0F5] to-[#FFE4EC]">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-black text-[#D6336C] flex items-center gap-1.5">
+                <span>🔥</span><span>錯題大復仇專區</span>
+              </h3>
+              <span id="revenge-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-white text-[#D6336C] font-black shadow-sm">0 題</span>
+            </div>
+            <p class="text-xs text-[#8E6D7C] mb-3 leading-relaxed">
+              曾按過「🆘 姊姊幫幫我」的題目都會收錄在這裡！等姊姊講解完、按下「✨ 我搞懂了！」領完 +2 代幣後，快來挑戰大復仇吧！(ง •̀_•́)ง
+            </p>
+            <button onclick="startRevengeMode()" class="btn-cute w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F43F5E] text-white font-black text-sm shadow-md">
+              🔥 啟動錯題大復仇！
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側作答區（8 格） -->
+        <div class="lg:col-span-8 pink-card p-5 lg:p-6">
+          <div id="quiz-workspace">
+            <div class="text-center py-14 text-[#8E6D7C]">
+              <div class="text-5xl mb-3">📝</div>
+              <p class="font-bold text-base">請從左側選擇一份題組開始練習喔！(ﾉ>ω<)ﾉ</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：『💕安妮的玩具箱💕』（200 個成就圖鑑） -->
+    <section id="sister-tab-toybox" class="hidden space-y-5">
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h2 class="text-2xl font-black text-[#D6336C] flex items-center gap-2">
+              <span>💕</span><span>安妮的玩具箱（推角成就卡片圖鑑）</span><span>💕</span>
+            </h2>
+            <p class="text-xs text-[#8E6D7C] mt-1">
+              每達成一個成就就能獲得推角專屬慶祝卡片與代幣獎勵！未解鎖的神秘成就等你自己去發現驚喜喔 ٩(ˊᗜˋ*)و
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setToyboxFilter('all')" id="tb-filter-all" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">全部 (200)</button>
+            <button onclick="setToyboxFilter('unlocked')" id="tb-filter-unlocked" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">✨ 已解鎖</button>
+            <button onclick="setToyboxFilter('locked')" id="tb-filter-locked" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">🔒 神秘未解鎖</button>
+            <button onclick="setToyboxFilter('daily')" id="tb-filter-daily" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">🎀 可愛日常</button>
+            <button onclick="setToyboxFilter('study')" id="tb-filter-study" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">📚 讀書里程碑</button>
+          </div>
+        </div>
+
+        <!-- 進度條 -->
+        <div class="mb-5 bg-[#FFF0F5] p-4 rounded-2xl border border-[#FFD1DC]">
+          <div class="flex justify-between text-xs font-black text-[#5A3E4B] mb-1.5">
+            <span>🎀 圖鑑收集進度</span>
+            <span id="toybox-progress-text">0 / 200 (0%)</span>
+          </div>
+          <div class="w-full h-3.5 bg-white rounded-full overflow-hidden border border-[#FFD1DC]">
+            <div id="toybox-progress-bar" class="h-full bg-gradient-to-r from-[#FFB7C5] via-[#F472B6] to-[#FB7185] transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 卡片網格（寬螢幕 4 欄） -->
+        <div id="toybox-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 4：『🖼️推角們的藝廊🖼️』（10 張照片方塊解鎖防劇透收集系統） -->
+    <section id="sister-tab-gallery" class="hidden space-y-5">
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h2 class="text-2xl font-black text-[#D6336C] flex items-center gap-2">
+              <span>🖼️</span><span>推角們的藝廊（方塊解鎖收集系統）</span><span>🖼️</span>
+            </h2>
+            <p class="text-xs text-[#8E6D7C] mt-1">
+              點擊粉嫩遮罩方塊，消耗 <b>1 枚 🪙 應援代幣</b>即可翻開 1 格！全部翻開就能解鎖完整大圖並點擊放大收藏喔 (*´∀`)~♥
+            </p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-sm font-black text-[#D6336C]">
+            目前擁有：🪙 <span id="gallery-tokens-display">0</span> 枚代幣
+          </div>
+        </div>
+
+        <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 姊姊端主容器（密碼 1234 保護） ==================== -->
+  <main id="big-sister-view" class="hidden max-w-[1440px] mx-auto px-4 lg:px-6 py-5">
+    <!-- 姊姊端導覽與狀態提示 -->
+    <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-2 border-[#FFB7C5] flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🔑</span>
+        <div>
+          <h2 class="text-lg font-black text-[#5A3E4B]">姊姊管理後台（雲端即時同步已啟用）</h2>
+          <p class="text-xs text-[#8E6D7C]">你在這裡發布題目、標記已解決或上傳圖片，都會自動即時同步給妹妹端！點右上角切回妹妹端時密碼鎖會立刻重新上鎖。</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchAdminTab('quiz-maker')" id="admin-tab-quiz-maker" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">📝 智慧出題器</button>
+        <button onclick="switchAdminTab('help-board')" id="admin-tab-help-board" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🆘 錯題求助統計</button>
+        <button onclick="switchAdminTab('calendar-view')" id="admin-tab-calendar-view" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">📅 妹妹行事曆檢視</button>
+        <button onclick="switchAdminTab('avatars')" id="admin-tab-avatars" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🎭 角色頭像管理</button>
+        <button onclick="switchAdminTab('gallery-admin')" id="admin-tab-gallery-admin" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🖼️ 藝廊＆獎品券</button>
+      </div>
+    </div>
+
+    <!-- 姊姊分頁 1：純文字智慧貼上出題器 -->
+    <section id="admin-panel-quiz-maker" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 pink-card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-[#5A3E4B]">📝 純文字智慧貼上出題器</h3>
+          <button onclick="fillQuizExample()" class="btn-cute text-xs px-3 py-1.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-bold">✨ 填入格式範例</button>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#8E6D7C] mb-1">題組名稱</label>
+          <input type="text" id="admin-quiz-title" placeholder="例如：國二英文第一次段考必考文法" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#8E6D7C] mb-1">貼上題目純文字（支援 --- 分隔，沒寫 --- 也能智慧自動拆題！）</label>
+          <textarea id="admin-quiz-raw" rows="12" placeholder="題目內容...&#10;(A) 選項一&#10;(B) 選項二&#10;(C) 選項三&#10;(D) 選項四&#10;答案：A&#10;詳解：這裡寫解析&#10;---" class="w-full p-3 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-mono leading-relaxed focus:outline-none focus:border-[#F472B6]"></textarea>
+        </div>
+        <button onclick="parseRawQuiz()" class="btn-cute w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow">
+          🔍 解析並預覽題目
+        </button>
+
+        <!-- 已發布題組管理 -->
+        <div class="pt-4 border-t-2 border-[#FFE4EC]">
+          <h4 class="text-sm font-black text-[#5A3E4B] mb-2">📚 已發布題組清單</h4>
+          <div id="admin-published-quizzes" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 pink-card p-5">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+          <h3 class="text-lg font-black text-[#5A3E4B]">👀 即時預覽與微調區</h3>
+          <button onclick="publishParsedQuiz()" id="btn-publish-quiz" class="hidden btn-cute px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-black shadow">
+            🚀 一鍵發布並同步雲端
+          </button>
+        </div>
+        <div id="admin-quiz-preview" class="space-y-4 max-h-[680px] overflow-y-auto pr-1">
+          <p class="text-sm text-[#8E6D7C] text-center py-12">請在左側貼上題目並點選「解析並預覽題目」喔！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 姊姊分頁 2：「🆘 姊姊幫幫我」錯題統計儀表板 -->
+    <section id="admin-panel-help-board" class="hidden pink-card p-5 lg:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+        <div>
+          <h3 class="text-xl font-black text-[#D6336C]">🆘 妹妹求助錯題統計儀表板</h3>
+          <p class="text-xs text-[#8E6D7C] mt-0.5">講解完畢後請點「✅ 標記已解決」，系統會立即透過雲端通知妹妹領取 +2 枚代幣獎勵！</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="setAdminHelpFilter('all')" id="ah-filter-all" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">全部</button>
+          <button onclick="setAdminHelpFilter('pending')" id="ah-filter-pending" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">⏳ 待講解</button>
+          <button onclick="setAdminHelpFilter('resolved')" id="ah-filter-resolved" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">✅ 已解決</button>
+        </div>
+      </div>
+      <div id="admin-help-list" class="space-y-4"></div>
+    </section>
+
+    <!-- 姊姊分頁 3：妹妹行事曆檢視區 -->
+    <section id="admin-panel-calendar-view" class="hidden pink-card p-5 lg:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+        <div>
+          <h3 class="text-xl font-black text-[#5A3E4B]">📅 妹妹讀書與休息行事曆檢視區</h3>
+          <p class="text-xs text-[#8E6D7C] mt-0.5">即時檢視妹妹同步過來的每日讀書節奏、休息安排與累計簽到天數。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-[#8E6D7C]">篩選日期：</span>
+          <input type="date" id="admin-cal-date" onchange="renderAdminCalendar()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold" />
+          <button onclick="document.getElementById('admin-cal-date').value=''; renderAdminCalendar();" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] text-xs font-bold">顯示全部</button>
+        </div>
+      </div>
+      <div id="admin-cal-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5"></div>
+      <div id="admin-cal-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 姊姊分頁 4：角色頭像圖片管理區 -->
+    <section id="admin-panel-avatars" class="hidden pink-card p-5 lg:p-6">
+      <div class="mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+        <h3 class="text-xl font-black text-[#5A3E4B]">🎭 20 位推角頭像管理區（嚴禁 AI 圖）</h3>
+        <p class="text-xs text-[#8E6D7C] mt-1">支援點選檔案或拖曳圖片至角色卡片上，系統會自動置中裁切並壓縮為 200×200 px，獨立分筆同步至 Firebase Firestore 與本機快取。</p>
+      </div>
+      <div id="admin-avatar-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    </section>
+
+    <!-- 姊姊分頁 5：藝廊原圖（10 張）＆ 終極獎品券管理區 -->
+    <section id="admin-panel-gallery-admin" class="hidden space-y-5">
+      <!-- 終極獎品券設定 & 慶典預覽 -->
+      <div class="pink-card p-5 lg:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+          <div class="lg:col-span-7">
+            <h3 class="text-lg font-black text-[#D6336C] mb-1">🎟️ 第 200 個成就「終極實體獎品兌換券」設定</h3>
+            <p class="text-xs text-[#8E6D7C] mb-2">當妹妹解鎖全部 200 個成就時，大型慶典將會隆重顯示這張專屬兌換券！</p>
+            <input type="text" id="admin-reward-input" class="w-full px-4 py-2.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-sm font-bold text-[#5A3E4B]" />
+          </div>
+          <div class="lg:col-span-2">
+            <button onclick="saveRewardVoucher()" class="btn-cute w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow">
+              💾 儲存並同步
+            </button>
+          </div>
+          <div class="lg:col-span-3 flex flex-wrap gap-1.5 justify-end">
+            <button onclick="previewMilestone(49)" class="btn-cute px-2.5 py-2 rounded-xl bg-[#FFF0F5] border border-[#FFB7C5] text-xs font-bold text-[#D6336C]">🎉 預覽49/99/149</button>
+            <button onclick="previewMilestone(200)" class="btn-cute px-2.5 py-2 rounded-xl bg-[#FFE4EC] border border-[#F472B6] text-xs font-bold text-[#D6336C]">👑 預覽200慶典</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 藝廊批次上傳與管理 -->
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-lg font-black text-[#5A3E4B]">🖼️ 藝廊隱藏原圖管理區（自動壓縮 ≤1000px 且 &lt;700KB 分筆存入雲端）</h3>
+            <p class="text-xs text-[#8E6D7C]">支援逐張「🔄 替換」、批次新增上傳、調整 4×4（16格）或 5×5（25格）與刪除。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="admin-new-gallery-grid" class="px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold">
+              <option value="4">預設切 4×4（16 格）</option>
+              <option value="5">預設切 5×5（25 格）</option>
+            </select>
+            <label class="btn-cute cursor-pointer px-4 py-2 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-sm font-black shadow">
+              ➕ 批次上傳藝廊圖
+              <input type="file" id="admin-gallery-upload" accept="image/*" multiple class="hidden" onchange="handleAdminGalleryUpload(event)" />
+            </label>
+          </div>
+        </div>
+        <div id="admin-gallery-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 各種互動彈窗區 ==================== -->
+
+  <!-- 1. 通用 Toast 提示容器 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- 2. 密碼鎖彈窗 -->
+  <div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pink-card max-w-sm w-full p-6 text-center">
+      <div class="text-4xl mb-2">🔐</div>
+      <h3 class="text-lg font-black text-[#5A3E4B] mb-1">進入姊姊管理後台</h3>
+      <p class="text-xs text-[#8E6D7C] mb-4">請輸入後台密碼（預設 1234），防暴雷守護中！(๑•̀ㅂ•́)و✧</p>
+      <input type="password" id="admin-password-input" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter') verifyAdminPassword()" class="w-full px-4 py-2.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-center text-lg font-black tracking-widest mb-4 focus:outline-none focus:border-[#F472B6]" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('password-modal')" class="btn-cute py-2 rounded-xl bg-[#FFF0F5] text-[#8E6D7C] font-bold text-sm">取消</button>
+        <button onclick="verifyAdminPassword()" class="btn-cute py-2 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm">解鎖進入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 使用說明彈窗（妹妹端嚴格隔離隱藏姊姊管理手冊） -->
+  <div id="help-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pink-card max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-5 bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-b-2 border-[#FFD1DC] flex items-center justify-between">
+        <h3 class="text-xl font-black text-[#5A3E4B] flex items-center gap-2"><span>📖</span><span>此網頁使用說明</span></h3>
+        <button onclick="closeModal('help-modal')" class="btn-cute w-9 h-9 rounded-full bg-white text-[#D6336C] font-black shadow-sm">✕</button>
+      </div>
+
+      <!-- 分頁切換列：僅在姊姊端解鎖後顯示，妹妹端完全隱藏 -->
+      <div id="help-tabs-bar" class="hidden flex gap-2 p-3 bg-[#FFFAFC] border-b border-[#FFE4EC]">
+        <button onclick="switchHelpTab('sister')" id="help-tab-sister" class="btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#F472B6] text-white">🎀 妹妹使用指南</button>
+        <button onclick="switchHelpTab('admin')" id="help-tab-admin" class="btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#FFF0F5] text-[#5A3E4B]">🔑 姊姊管理手冊</button>
+      </div>
+
+      <!-- 妹妹使用指南（活潑可愛、絕不劇透隱藏條件與藝廊內容） -->
+      <div id="help-content-sister" class="p-6 overflow-y-auto space-y-4 text-sm leading-relaxed">
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">✨ 1. 今日推角應援看板</h4>
+          <p>每天打開網站可以「🎲 隨機抽取」或「💖 手動自選」一位推角當今日值日生！偷偷告訴你，<b>戳戳值日生的頭像</b>會有超可愛的彈跳跟專屬台詞，每天第一次戳還會送你 1 枚幸運代幣喔！(ﾉ>ω<)ﾉ</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">📅 2. 時段型讀書行事曆 ＆ 專注番茄鐘</h4>
+          <p>幫自己安排「📚 讀書／任務」和「☕ 休息／放鬆」時段吧！每勾選完成 1 個讀書時段可以獲得 <b>+1 枚代幣</b>；如果當天也有乖乖完成「☕ 休息」時段，還會額外贈送 <b>+1 枚勞逸結合獎勵幣</b>喔！按下讀書項目旁的「🍅 番茄鐘」，倒數結束就會自動打勾並召喚值日生誇誇你 ٩(ˊᗜˋ*)و</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">📝 3. 考題練習 ＆「🆘 姊姊幫幫我」＆「🔥 錯題大復仇」</h4>
+          <p>做完題目交卷就能立刻對答案看詳解！每份考題送出後會保留作答紀錄供你隨時複習。遇到不懂的題目別客氣，按下<b>「🆘 姊姊幫幫我」</b>並寫下卡在哪裡，姊姊那邊會自動收到喔！等姊姊講解完，按下<b>「✨ 我搞懂了！」</b>就能拿 <b>+2 枚代幣</b>，再去「🔥 錯題大復仇」把它徹底打敗！(๑•̀ㅂ•́)و✧</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">🖼️ 4. 推角們的藝廊 ＆ 💕 安妮的玩具箱</h4>
+          <p>收集到的 🪙 應援代幣可以到『🖼️推角們的藝廊🖼️』逐格翻開粉嫩方塊，拼出完整美圖後就能放大收藏！平常使用網站時還會不定期蹦出驚喜成就卡片，全部都會好好收進『💕安妮的玩具箱💕』讓你隨時翻閱回味 (*´∀`)~♥</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">☁️ 5. 雲端自動同步小提醒</h4>
+          <p>只要頂部顯示「☁️ 雲端同步已連線」，你的行事曆、代幣、藝廊進度與求助題都會自動存起來並同步給姊姊喔！也可以偶爾點「📤 匯出進度回報」留一份備份檔更安心～</p>
+        </div>
+      </div>
+
+      <!-- 姊姊管理手冊（唯有解鎖進入姊姊端才可見） -->
+      <div id="help-content-admin" class="hidden p-6 overflow-y-auto space-y-4 text-sm leading-relaxed">
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">🔐 1. 權限鎖與防暴雷機制</h4>
+          <p>姊姊後台預設密碼為 <b>1234</b>。只要從姊姊端點選右上角「切回妹妹端」，後台密碼鎖會<b>立刻重置為鎖定</b>並關閉說明視窗，妹妹在她的介面完全看不到這份管理手冊、題庫答案或未解鎖原圖。</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">📝 2. 純文字智慧貼上出題格式</h4>
+          <p class="mb-2">每題之間建議用 <code>---</code> 分隔（即使忘記加 <code>---</code>，只要詳解結尾後直接接下一題，解析器也能自動辨識拆題）：</p>
+          <pre class="bg-white p-3 rounded-xl border border-[#FFD1DC] text-xs overflow-x-auto">下列哪一個單字代表「氣象學家」？
+(A) Geologist
+(B) Meteorologist
+(C) Biologist
+(D) Astronomer
+答案：B
+詳解：Meteorologist 是氣象學家，字首 meteor- 與大氣現象有關。
+---</pre>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">☁️ 3. Firebase Firestore 即時雲端同步與圖片規範</h4>
+          <p>本網站採用「雙端分流不覆蓋 + 圖片獨立分筆儲存」架構，使用免費 Spark 方案的 Firestore（集合名稱 <code>pink_study_sync</code>）：<br/>• <b><code>admin_meta</code></b>：存題庫、已解決求助題、終極獎品券與藝廊清單，絕不覆蓋妹妹進度。<br/>• <b><code>sister_state</code></b>：存妹妹行事曆、作答鎖定紀錄、求助備註、200 成就、代幣、簽到天數與藝廊翻牌座標。<br/>• <b><code>avatar_&lt;id&gt;</code></b>：頭像自動裁切壓縮為 200×200 px JPEG 分筆存入雲端。<br/>• <b><code>gallery_img_&lt;id&gt;</code></b>：藝廊原圖自動等比壓縮至寬度 ≤1000 px 且強制小於 700KB 分筆存入雲端，並同步快取於本機 IndexedDB。</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
+          <h4 class="font-black text-[#D6336C] mb-1">📦 4. 從舊版 HTML 無痛搬家到雲端（JSON 匯入／匯出）</h4>
+          <p>1. 從舊網頁分別匯出 <code>給妹妹的補給包_MMDD_HHMM.json</code> 與 <code>妹妹進度回報_MMDD_HHMM.json</code>。<br/>2. 在本雲端版網頁點選右上角「<b>📥 匯入資料／搬家</b>」，依序選取這兩份 JSON 檔。<br/>3. 系統會自動辨識檔案類型並依雙端分流原則合併（絕不互蓋），同時自動將所有頭像、藝廊圖、題庫與妹妹進度逐筆上傳至 Firebase 雲端！</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 手動選擇今日值日生彈窗 -->
+  <div id="char-picker-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pink-card max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 bg-[#FFF0F5] border-b-2 border-[#FFD1DC] flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#5A3E4B]">💖 選擇今日值日生（共 20 位推角）</h3>
+        <button onclick="closeModal('char-picker-modal')" class="btn-cute w-8 h-8 rounded-full bg-white text-[#D6336C] font-black">✕</button>
+      </div>
+      <div id="char-picker-grid" class="p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- 5. 專注番茄鐘彈窗 -->
+  <div id="pomodoro-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pink-card max-w-md w-full p-6 text-center">
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs font-black px-3 py-1 rounded-full bg-[#FFE4EC] text-[#D6336C]">🍅 專注番茄鐘</span>
+        <button onclick="closePomodoroModal()" class="text-[#8E6D7C] hover:text-[#D6336C] font-black">✕</button>
+      </div>
+      <h3 id="pomo-task-title" class="text-lg font-black text-[#5A3E4B] mb-3">專注任務</h3>
+      <div id="pomo-timer-display" class="text-6xl font-black text-[#D6336C] tracking-wider my-4 font-mono">25:00</div>
+      <div class="flex items-center justify-center gap-2 mb-4">
+        <span class="text-xs font-bold text-[#8E6D7C]">自訂分鐘：</span>
+        <input type="number" id="pomo-custom-min" min="1" max="180" value="25" class="w-16 px-2 py-1 rounded-lg border-2 border-[#FFD1DC] text-center text-sm font-bold" />
+        <button onclick="applyPomoCustomMin()" class="btn-cute px-2.5 py-1 rounded-lg bg-[#FFF0F5] border border-[#FFD1DC] text-xs font-bold">套用</button>
+      </div>
+      <div class="flex justify-center gap-2.5 mb-3">
+        <button id="pomo-start-btn" onclick="togglePomodoro()" class="btn-cute px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow">▶ 開始專注</button>
+        <button onclick="resetPomodoro()" class="btn-cute px-4 py-2.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-[#5A3E4B] font-bold text-sm">🔄 重置</button>
+      </div>
+      <button onclick="completePomodoroNow()" class="text-xs font-bold text-[#8E6D7C] hover:text-[#D6336C] underline">⚡ 提前完成本次計時</button>
+    </div>
+  </div>
+
+  <!-- 6. 成就慶祝卡片彈窗 / 值日生誇誇視窗 -->
+  <div id="celebration-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pink-card max-w-md w-full p-6 text-center relative overflow-hidden">
+      <div class="text-xs font-black text-[#F472B6] tracking-widest uppercase mb-2" id="celeb-subtitle">✨ NEW ACHIEVEMENT ✨</div>
+      <div id="celeb-avatar" class="w-24 h-24 mx-auto rounded-full border-4 border-[#FFB7C5] shadow-md flex items-center justify-center text-4xl overflow-hidden mb-3"></div>
+      <h3 id="celeb-title" class="text-xl font-black text-[#D6336C] mb-1">成就名稱</h3>
+      <p id="celeb-char-name" class="text-xs font-bold text-[#8E6D7C] mb-3">來自推角的祝賀</p>
+      <div class="bg-white border-2 border-[#FFD1DC] rounded-2xl p-4 text-sm font-medium text-[#5A3E4B] leading-relaxed mb-4" id="celeb-quote"></div>
+      <div id="celeb-reward-badge" class="inline-block px-4 py-1.5 rounded-full bg-[#FFF0F5] border border-[#FFB7C5] text-xs font-black text-[#D6336C] mb-4">🪙 獲得 +1 枚應援代幣！</div>
+      <div>
+        <button onclick="closeCelebrationModal()" class="btn-cute w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow">收進玩具箱！(ﾉ>ω<)ﾉ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 階段性大型／中型慶典彈窗（49、99、149、200 成就） -->
+  <div id="milestone-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="pink-card max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-5 bg-gradient-to-r from-[#FFB7C5] via-[#F472B6] to-[#FB7185] text-white text-center">
+        <div id="milestone-badge" class="text-3xl mb-1">🎉</div>
+        <h3 id="milestone-title" class="text-2xl font-black">階段性特別慶典！</h3>
+        <p id="milestone-subtitle" class="text-xs opacity-95 mt-1">推角們聯合出動為你喝采！</p>
+      </div>
+      <div id="milestone-script-box" class="p-5 overflow-y-auto space-y-3 bg-[#FFFAFC]"></div>
+      <div id="milestone-voucher-box" class="hidden mx-5 mb-4 p-4 rounded-2xl bg-gradient-to-r from-[#FFF0F5] to-[#FFE4EC] border-2 border-dashed border-[#F472B6] text-center">
+        <div class="text-xs font-black text-[#D6336C] mb-1">🎟️ 終極實體獎品兌換券（請截圖找姊姊兌換！）</div>
+        <div id="milestone-voucher-text" class="text-lg font-black text-[#5A3E4B]"></div>
+      </div>
+      <div class="p-4 border-t border-[#FFE4EC] text-center bg-white">
+        <button onclick="closeModal('milestone-modal')" class="btn-cute px-8 py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow">太開心啦！繼續加油 ٩(ˊᗜˋ*)و</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 藝廊已解鎖大圖預覽彈窗 -->
+  <div id="gallery-lightbox" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('gallery-lightbox')">
+    <div class="pink-card max-w-3xl w-full p-4 text-center" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center mb-3">
+        <h3 id="lightbox-title" class="text-lg font-black text-[#5A3E4B]">完整收藏大圖</h3>
+        <button onclick="closeModal('gallery-lightbox')" class="btn-cute w-8 h-8 rounded-full bg-[#FFF0F5] text-[#D6336C] font-black">✕</button>
+      </div>
+      <img id="lightbox-img" src="" alt="已解鎖藝廊大圖" class="max-h-[72vh] mx-auto rounded-2xl shadow-md" />
+    </div>
+  </div>
+
+  <!-- ==================== 核心應用程式邏輯 ==================== -->
+  <script>
+    /* =====================================================================
+       0. Firebase Firestore 設定與初始化（集合：pink_study_sync）
+       ===================================================================== */
+    const firebaseConfig = {
+      apiKey: "AIzaSyBn6zcGksYL6KgSCLvGTstK4yLETrofrq0",
+      authDomain: "pink-study-cheer.firebaseapp.com",
+      projectId: "pink-study-cheer",
+      storageBucket: "pink-study-cheer.firebasestorage.app",
+      messagingSenderId: "727234683699",
+      appId: "1:727234683699:web:a4b3faf766c758512ed446",
+      measurementId: "G-9DYSHH725G"
+    };
+
+    const FIRESTORE_COLLECTION = 'pink_study_sync';
+    const CLIENT_ID = 'cli_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    let firestoreDB = null;
+    let isCloudConnected = false;
+    let hasReceivedFirstSnapshot = false;
+    let sisterPushTimer = null;
+    let adminPushTimer = null;
+
+    function setCloudStatusBadge(mode, customText = '') {
+      const el = document.getElementById('cloud-status-badge');
+      if (!el) return;
+      if (mode === 'connected') {
+        isCloudConnected = true;
+        el.textContent = customText || '☁️ 雲端同步已連線';
+        el.className = 'text-xs px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold border border-[#86EFAC]';
+      } else if (mode === 'syncing') {
+        el.textContent = customText || '🔄 同步中...';
+        el.className = 'text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A]';
+      } else {
+        isCloudConnected = false;
+        el.textContent = customText || '⚠️ 離線模式（僅本機）';
+        el.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold border border-rose-200';
+      }
+    }
+
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined') {
+          setCloudStatusBadge('offline');
+          return false;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        firestoreDB = firebase.firestore();
+        return true;
+      } catch (err) {
+        console.warn('Firebase 初始化失敗，切換至本機離線模式：', err);
+        setCloudStatusBadge('offline');
+        return false;
+      }
+    }
+
+    /* =====================================================================
+       1. 20 位指定角色與精準原作口吻台詞庫（每位 9 句：daily 3 / study 3 / milestone 3）
+       ===================================================================== */
+    const CHARACTERS = [
+      {
+        id: 'tamaki', name: '天喰環', emoji: '🐙', bg: '#E0D4FC',
+        tag: '社恐消極卻超努力的守護者',
+        lines: {
+          daily: [
+            '……那個，你今天也打開網頁了呢……我想回家……可是看到你這麼努力，我也不能逃跑。',
+            '……呼、人好多好可怕……不過如果是陪你休息一下的話，我、我可以面壁待在角落陪你……',
+            '……別太勉強自己喔……累了的話，深呼吸一下放空五分鐘也沒關係的……'
+          ],
+          study: [
+            '……你剛才專注讀書的樣子，簡直像太陽一樣耀眼……我、我會一直為你加油的……',
+            '……一題一題慢慢來就好了……就算很緊張，你已經做得比想像中好太多了……',
+            '……我想回家……可是你還沒放棄，所以我也要拿出勇氣稱讚你……真的很棒喔。'
+          ],
+          milestone: [
+            '……哇、你居然達成這麼厲害的成就……我的胃好像有點緊張，但真的很替你開心……！',
+            '……這麼棒的紀錄，一定要好好收起來……你果然是閃閃發光的人呢……',
+            '……謝謝你一直這麼努力……我也會像你一樣，再多鼓起一點勇氣的……'
+          ]
+        }
+      },
+      {
+        id: 'tsuyu', name: '蛙吹梅雨', emoji: '🐸', bg: '#D1FAE5',
+        tag: '冷靜直率的貼心夥伴',
+        lines: {
+          daily: [
+            '叫我梅雨醬就好喔，呱。今天也要照著自己的步調，穩穩地前進呢。',
+            '讀書讀累了就要好好休息，喝杯溫水伸個懶腰會比較清醒喔，呱。',
+            '你今天看起來很有精神呢，呱。有記得幫自己排休息時段真是很聰明的做法。'
+          ],
+          study: [
+            '剛才那個讀書時段完成得很確實呢，呱。這種踏實的累積是最強的。',
+            '遇到不會的題目就冷靜地按「姊姊幫幫我」吧，這也是很正確的判斷喔，呱。',
+            '一步一步把不懂的地方弄懂，你真的越來越可靠了呢，呱。'
+          ],
+          milestone: [
+            '恭喜你解鎖了新的成就，呱！這全都是你平日一點一滴累積出來的成果喔。',
+            '能做到這個程度真的很了不起呢，呱。今天可以給自己多一點誇獎喔。',
+            '我早就知道你一定做得到的，呱。接下來也要繼續勞逸結合喔！'
+          ]
+        }
+      },
+      {
+        id: 'toga', name: '渡我被身子', emoji: '🔪', bg: '#FFE4E6',
+        tag: '黏人雀躍的可愛應援',
+        lines: {
+          daily: [
+            '呀呼～今天也見到你了呢～♡ 努力的你真的超級可愛的說！',
+            '欸嘿嘿～一直戳我頭像是不是很想我呀？休息時間也要開開心心的呢～♡',
+            '好喜歡看你認真又軟綿綿的樣子喔～好想一直黏在你身邊看你讀書呢～♡'
+          ],
+          study: [
+            '哇啊！你把讀書任務完成了耶～♡ 認真的表情讓人好心動呢～',
+            '解開題目的瞬間是不是超痛快的？我就知道你最棒了呢～♡',
+            '就算寫錯也沒關係啦～把錯題全部吃掉復仇成功就更可愛了呢～♡'
+          ],
+          milestone: [
+            '恭喜達成新成就～♡ 這個徽章跟你超級配的！我要一直看著你喔～',
+            '哇喔～收集了這麼多亮晶晶的紀錄！你真的讓我越來越喜歡了呢～♡',
+            '太厲害啦～今天的你閃閃發光到讓人移不開眼睛呢～♡'
+          ]
+        }
+      },
+      {
+        id: 'ochaco', name: '麗日御茶子', emoji: '🌸', bg: '#FFD1DC',
+        tag: '元氣滿滿的無重力少女',
+        lines: {
+          daily: [
+            '早安午安！今天也要元氣滿滿地衝刺喔！煩惱什麼的通通無重力浮起來囉！',
+            '嘿咻！適度休息才能跑得更遠嘛！要不要一起吃個甜滋滋的麻糬補充能量呀？',
+            '看到你每天這麼踏實地排計劃，我也覺得渾身充滿幹勁了耶！一起加油吧！'
+          ],
+          study: [
+            '太棒了！又完成一個讀書時段啦！你的努力絕對不會白費的，加油加油！',
+            '寫題目超認真的耶！就算卡關也沒關係，問姊姊弄懂之後就會像浮起來一樣輕鬆囉！',
+            '哇～專注力滿分！這個節奏超棒的，我們一起往目標大步前進吧！'
+          ],
+          milestone: [
+            '哇啊！！恭喜解鎖新成就！開心到我都快要浮起來囉！٩(ˊᗜˋ*)و',
+            '這麼厲害的里程碑，真的是你一步一腳印努力出來的耶！超佩服你的！',
+            '耶！又多了一張超棒的收藏卡片！今天一定要好好犒賞努力的自己喔！'
+          ]
+        }
+      },
+      {
+        id: 'misa', name: '彌海砂', emoji: '🖤', bg: '#FBCFE8',
+        tag: '甜美偶像辣妹應援團',
+        lines: {
+          daily: [
+            '嗨嗨～海砂來幫你應援囉！今天也要漂漂亮亮、元氣滿滿的喔♡',
+            '讀書很重要，但海砂覺得偶爾偷懶喝杯草莓牛奶也是絕對必要的啦！',
+            '哼哼～點海砂的頭像算你有眼光！今天海砂也會超級挺你的喔！'
+          ],
+          study: [
+            '哇！竟然乖乖把讀書時段完成了！海砂要給你一個大大的滿分愛心♡',
+            '題目這麼難你都搞定了，簡直太帥氣了吧！海砂最喜歡努力的人了！',
+            '不懂就問姊姊超聰明的！海砂在這裡幫你揮舞螢光棒打氣喔！'
+          ],
+          milestone: [
+            '登登登～新成就入手！海砂宣布你今天就是最閃耀的超級偶像♡',
+            '太強了吧！這麼多成就根本是開外掛的等級耶，海砂超以你為榮的！',
+            '快把這張卡片收好！海砂的專屬祝福只送給最棒的你喔♡'
+          ]
+        }
+      },
+      {
+        id: 'sallie', name: 'Sallie May', emoji: '🔥', bg: '#FECACA',
+        tag: '爽朗嗆辣講義氣大姊頭',
+        lines: {
+          daily: [
+            '喲，總算打開網頁啦？別老是悶著頭苦幹，該休息就痛快去休息！',
+            '哈，戳我頭像幹嘛？想討誇獎就直說嘛，反正你今天表現還不賴啦。',
+            '聽好了，別被那點小考嚇到，有本姊在背後罩著，拿出氣勢來！'
+          ],
+          study: [
+            '漂亮！這段讀書時間撐過去了嘛，我就說你骨子裡其實超拚的。',
+            '錯題有什麼好怕的？找姊姊問清楚，回頭直接把那些難題通通解決掉！',
+            '不錯嘛，手腳越來越俐落了！照這架勢，下次考試絕對能贏得漂漂亮亮。'
+          ],
+          milestone: [
+            '喔吼！又拿下一個成就？不愧是我看好的人，這才叫有本事嘛！',
+            '幹得漂亮！這份實力可不是蓋的，今天准你好好慶祝一下！',
+            '哈，這張卡片拿去收好！繼續保持這股狠勁，沒什麼能難倒你的！'
+          ]
+        }
+      },
+      {
+        id: 'octavia', name: 'Octavia (Via)', emoji: '🌌', bg: '#DDD6FE',
+        tag: '厭世冷淡卻真誠的星空少女',
+        lines: {
+          daily: [
+            '……哈啊，世界有時候挺吵的，但戴上耳機、照自己的步調慢慢來其實也不錯。',
+            '你今天有記得排休息時間嗎？……嗯，那就好，別把自己逼到快崩潰了。',
+            '……幹嘛一直戳我。好吧，看在你今天挺努力的份上，這句鼓勵就送你了。'
+          ],
+          study: [
+            '……能靜下心完成這段讀書時間，說真的，我覺得你比大部分人都厲害多了。',
+            '課本那些東西雖然無聊得要命，但你還是好好面對了呢……真的很了不起。',
+            '不懂的地方有找姊姊幫忙嗎？有人能一起分擔其實挺好的，別自己硬撐。'
+          ],
+          milestone: [
+            '……喔，解鎖新成就了啊。雖然我不太會說肉麻的話，但你真的做得很棒。',
+            '就像夜空裡慢慢亮起來的星星一樣……你的努力其實都看得到喔。',
+            '恭喜。這張卡片收好吧，累的時候就翻出來看看自己走了多遠。'
+          ]
+        }
+      },
+      {
+        id: 'niffty', name: 'Niffty', emoji: '🧹', bg: '#FDE68A',
+        tag: '瘋狂潔癖高速興奮小旋風',
+        lines: {
+          daily: [
+            '呀哈哈！今天也要把書桌跟煩惱全部掃得一乾二淨！刷刷刷！',
+            '咦？戳我嗎？嘿嘿嘿！我正準備幫你把打瞌睡的小蟲子全部抓光呢！',
+            '休息時間也要保持超乾淨超開心的心情喔！耶咿！！'
+          ],
+          study: [
+            '太棒啦！把讀書任務清光光的感覺跟掃完灰塵一樣超級爽快！！',
+            '抓到一隻錯題蟲蟲！快找姊姊幫你把它消滅掉，然後我們再復仇一次！',
+            '刷刷刷！你寫題目的速度跟專注力簡直閃閃發亮，沒有半點灰塵呢！'
+          ],
+          milestone: [
+            '哇啊啊啊！！新成就閃亮登場！乾淨俐落又完美，我超喜歡的！！',
+            '叮咚叮咚！又收集到一顆亮晶晶的徽章啦！你真的是超棒的好孩子！',
+            '嘿嘿嘿！這麼厲害的成績一定要擦得亮晶晶收進玩具箱裡才行！'
+          ]
+        }
+      },
+      {
+        id: 'nemu', name: '碧棺合歡', emoji: '🌷', bg: '#F5D0FE',
+        tag: '溫柔堅定的大姊姊應援',
+        lines: {
+          daily: [
+            '你今天也辛苦了呢。不管有多忙，都要記得給自己留一點溫柔的休息時間喔。',
+            '看到你這麼認真規劃每一天，我打從心底覺得你真的很了不起呢。',
+            '慢慢來沒關係的，只要一步步往前走，我都會在這裡靜靜地為你加油喔。'
+          ],
+          study: [
+            '順利完成這段讀書時間了呢！你專注的背影真的很令人驕傲喔。',
+            '遇到瓶頸時懂得尋求姊姊的幫助，這也是非常勇敢又成熟的做法呢。',
+            '每一題認真訂正的過程，都會成為保護你的力量喔，做得非常好！'
+          ],
+          milestone: [
+            '恭喜你達成這個珍貴的成就！請一定要為努力的自己感到自豪喔。',
+            '能見證你一步步成長到這裡，我真的覺得非常開心又感動呢。',
+            '這份專屬卡片請好好珍藏，接下來的每一天我也會一直守護著你喔。'
+          ]
+        }
+      },
+      {
+        id: 'annie', name: '安妮（玩具商）', emoji: '🧸', bg: '#FED7AA',
+        tag: '溫暖手作的玩具箱主人',
+        lines: {
+          daily: [
+            '叮噹！歡迎來到安妮的玩具箱！今天想從哪一塊小積木開始親手拼起呢？',
+            '嘿嘿，戳我的話會掉出手作驚喜小禮物喔！休息的時候就來放鬆一下吧！',
+            '把每天的計劃當成尋寶地圖，讀書跟休息都會變得溫暖又好玩喔！'
+          ],
+          study: [
+            '喀嚓！你又拼上了一塊超棒的讀書積木！這座城堡越來越壯觀啦！',
+            '答對題目的聲音聽起來就像音樂盒一樣清脆呢！再接再厲喔！',
+            '就算積木不小心倒了也沒關係，找姊姊一起重新搭起來會更堅固喔！'
+          ],
+          milestone: [
+            '哇呼～『💕安妮的玩具箱💕』又多了一件超稀有的閃亮寶物啦！',
+            '恭喜解鎖新成就！這個驚喜盒可是我特別為努力的你準備的喔！',
+            '玩具箱越來越熱鬧了呢！謝謝你每天都帶給我這麼多快樂的回憶！'
+          ]
+        }
+      },
+      {
+        id: 'wendy', name: '溫蒂（氣象學家）', emoji: '⛅', bg: '#BAE6FD',
+        tag: '萬物氣象化的微社恐科普控',
+        lines: {
+          daily: [
+            '根據今日觀測，你周圍正籠罩著溫暖的高氣壓呢！也就是說非常適合讀書……啊、我是不是又開始科普了？對不起！',
+            '提醒你喔，大氣層需要對流調節，人的大腦也需要休息時段散熱……那個，你沒聽膩吧？',
+            '風向標指向了幸運的方位！今天不管是晴天還是多雲，我都希望你的心情是晴朗無雲的。'
+          ],
+          study: [
+            '偵測到專注力氣流正在穩定上升！這種完美的層雲結構代表學習效率極佳……呃、簡單說就是你超棒的！',
+            '遇到難題就像突然碰上冷鋒面，只要請姊姊幫忙疏通氣流，很快就會放晴的喔！',
+            '這個讀書時段的氣壓變化非常平穩呢！……啊，我的意思是，你剛剛真的很認真喔！'
+          ],
+          milestone: [
+            '觀測儀表板出現了罕見的彩虹雲現象！恭喜你解鎖新成就……這在氣象學上可是極度幸運的象徵喔！',
+            '你的努力就像季風一樣持續且充滿能量，累積出這麼驚人的成果……我、我真的很佩服你！',
+            '已將這份榮耀紀錄登錄進觀測日誌！希望接下來的每一天都是萬里無雲的好天氣！'
+          ]
+        }
+      },
+      {
+        id: 'gangle', name: '安歌 (Gangle)', emoji: '🎭', bg: '#FECDD3',
+        tag: '喜劇與悲劇面具的反差萌',
+        lines: {
+          daily: [
+            '嗚、我的喜劇面具今天完好無缺喔！所以我要用最元氣的笑容幫你加油！(ﾉ>ω<)ﾉ',
+            '如果覺得有點累、快要變成悲劇面具的時候，一定要趕快去休息畫畫或放空喔……',
+            '欸嘿嘿～謝謝你戳我！我把今天的你畫進素描本裡了，超級可愛的喔！'
+          ],
+          study: [
+            '哇啊！你把讀書任務完成了！我的喜劇面具現在閃閃發光呢！',
+            '寫錯題目的時候雖然會小小沮喪……但只要找姊姊搞懂，就能立刻換回笑臉喔！',
+            '你好厲害喔！看著這麼努力的你，我覺得自己也有勇氣繼續畫下去了！'
+          ],
+          milestone: [
+            '太、太棒了！！恭喜獲得新成就！我要為你畫一張超華麗的慶祝插畫！',
+            '嗚嗚……太感動了，這次是開心的眼淚喔！你真的超級努力的！',
+            '喜劇面具大勝利！這張卡片一定要好好收進收藏冊裡喔！'
+          ]
+        }
+      },
+      {
+        id: 'blacksapphire', name: '黑藍寶石餅乾', emoji: '🎙️', bg: '#C7D2FE',
+        tag: '浮誇電台主播 × 油滑紳士',
+        lines: {
+          daily: [
+            '麥克風測試、一二三！各位聽眾大家好～現場最新連線，我們可愛的主角今天也準時報到囉！',
+            '哎呀，真有意思呢～一直戳我的頭像，看來螢幕前的你非常喜歡本主播的節目嘛？眨眼～',
+            '插播一則重要快訊：適度休息能讓大腦運作更流暢，希望你今天讀書也玩得開心喔！'
+          ],
+          study: [
+            '現場最新連線！剛才那個讀書時段完成得簡直無懈可擊，請各位觀眾給予最熱烈的掌聲！',
+            '喔呀喔呀，就算遇到刁鑽的考題也完全沒在怕的呢～找姊姊連線解惑這招真是高明！',
+            '各位聽眾請看！這就是傳說中自律又聰明的模範生，本主播都忍不住想為你做一集特別報導了呢～'
+          ],
+          milestone: [
+            '緊急特報！緊急特報！螢幕前的你竟然解鎖了全新成就，收視率瞬間飆破天際啦！',
+            '哎呀～真是華麗的表現呢！這段傳奇事蹟，本電台決定循環播報一整天喔！',
+            '麥克風交給你！請發表一下拿到這張專屬卡片的得獎感言吧～嘻嘻，你真的太棒了！'
+          ]
+        }
+      },
+      {
+        id: 'merold', name: '🎼メロルド', emoji: '🎼', bg: '#E9D5FF',
+        tag: '軟綿慵懶腹黑最強騎士',
+        lines: {
+          daily: [
+            '欸～？今天也要讀書啊，真是好孩子呢。不過僕可不喜歡太緊繃的氣氛，放輕鬆一點嘛♪',
+            '呼哇……戳僕做什麼呀？要是太累的話，陪僕一起吃點甜食偷懶一下也可以喔♪',
+            '放輕鬆一點，太緊繃的話僕可是會困擾的喔♪ 照你喜歡的節奏慢慢來就好啦。'
+          ],
+          study: [
+            '喔～真的好好完成了呢。雖然僕覺得讀書很麻煩，但你努力的樣子還挺可愛的嘛♪',
+            '不會的題目就丟給姊姊幫忙吧，懂得依賴別人也是很聰明的生存之道喔♪',
+            '嗯嗯，專注的樣子僕都有看著喔。接下來就去吃顆糖果獎勵自己吧♪'
+          ],
+          milestone: [
+            '欸～居然連這個成就都拿到了？真不愧是你呢，僕都忍不住要替你拍拍手了♪',
+            '好厲害好厲害♪ 既然這麼努力，今天僕就破例多陪你聊一會兒吧。',
+            '這張卡片就當作僕給你的特別嘉獎囉，要好好收起來，別弄丟了嘛♪'
+          ]
+        }
+      },
+      {
+        id: 'romarish', name: '🌹ロマリシュ', emoji: '🌹', bg: '#FCE7F3',
+        tag: '貴族管家敬語溫柔大哥哥',
+        lines: {
+          daily: [
+            '貴安，今日也見到您真是私的榮幸。在開始學習之前，先深呼吸放鬆一下吧。',
+            '辛苦了呢。如果不介意的話，要不要配著私剛烤好的點心一起喝杯花草茶休息一下呢？',
+            '無論何時，只要您感到疲憊，私都會為您準備好溫暖的紅茶與最溫柔的應援喔。'
+          ],
+          study: [
+            '您剛才專注讀書的姿態非常優雅且令人敬佩呢。私為您的努力獻上最誠摯的掌聲。',
+            '遇到疑惑時虛心向姊姊請教，正是追求進步的最佳態度。私一直相信您的潛力喔。',
+            '這段學習時光您表現得無可挑剔呢。請務必好好休息，讓身心都獲得滋養吧。'
+          ],
+          milestone: [
+            '恭喜您達成了這項光榮的成就！私已經為您泡好了最頂級的慶祝紅茶，請盡情享用吧。',
+            '能陪伴您見證如此閃耀的里程碑，是私身為騎士最大的喜悅呢。您真的非常優秀。',
+            '請收下這張飽含祝福的紀念卡片。願溫柔與幸運永遠伴隨著努力的您。'
+          ]
+        }
+      },
+      {
+        id: 'harurit', name: '🍎ハルリット', emoji: '🍎', bg: '#FEE2E2',
+        tag: '王道熱血忠犬直球少年',
+        lines: {
+          daily: [
+            '早安！今天我也會全力守護你的讀書計劃的！相信自己，我們一起加油吧！',
+            '休息也是為了走更長的路！相信我，好好放鬆之後一定能更有精神的！',
+            '欸？戳我頭像嗎？嘿嘿，有點害羞呢……但只要能讓你打起精神，戳幾次都沒關係！'
+          ],
+          study: [
+            '太厲害了！你真的把這段讀書時段完成了！我果然沒有看錯人，一直都很相信你！',
+            '跌倒了的話，每次都停下腳步也沒關係。無論開心或難過的事，我都會全部接住的！',
+            '不懂的地方跟姊姊一起解決，然後再重新挑戰！這就是最棒的勇氣喔！'
+          ],
+          milestone: [
+            '喔喔喔！！恭喜達成新成就！！你一直以來的努力終於開花結果了，我超替你開心的！',
+            '這麼棒的紀錄，我一定會好好幫你守護的！接下來我們也繼續一起並肩前進吧！',
+            '你真的太可靠了！這張卡片就是你努力的證明，今天請挺起胸膛好好慶祝吧！'
+          ]
+        }
+      },
+      {
+        id: 'pruss', name: '🍀プルース', emoji: '🍀', bg: '#DCFCE7',
+        tag: '旅人系治癒鬆弛大哥哥',
+        lines: {
+          daily: [
+            '早安喔，今天的風吹起來很舒服呢。別被死板的規矩綁住，開心地安排計劃吧。',
+            '偶爾繞個遠路、一起散散步怎麼樣？別把自己逼得太緊喔，休息也是旅行的一部分呢。',
+            '哼哼～我剛才隨口哼了一首應援的小調喔，希望能讓你的心情也跟著輕飄飄的呢。'
+          ],
+          study: [
+            '很棒喔，又穩穩地走完一段旅程了呢。讀書就像探索新地圖，一點點發現新風景吧。',
+            '卡關的時候就當作在旅途中找人問路，請姊姊指點一下方向很快就能繼續前進喔。',
+            '你剛才專注的模樣真的很迷人呢。現在可以合上書本，看看窗外的天空放鬆一下喔。'
+          ],
+          milestone: [
+            '恭喜你抵達了新的里程碑呢！這一路上的風景，是不是比出發前更美了喔？',
+            '太棒啦，值得為你寫一首慶祝的小詩呢。謝謝你這麼認真地享受這趟旅程喔。',
+            '這張卡片就像旅行的紀念郵票一樣珍貴呢，好好收藏起來，我們繼續往前走吧！'
+          ]
+        }
+      },
+      {
+        id: 'rimicha', name: '🐟リミチャ', emoji: '🐟', bg: '#CCFBF1',
+        tag: '諧星短劇腔元氣騎士',
+        lines: {
+          daily: [
+            '登登！騎士リミチャ閃亮登場！今天俺的使命就是把你的壓力通通笑飛啦！',
+            '偶爾也別繃得那麼緊嘛！笑不出來的話，就由俺來講個冷笑話逗你笑到肚子痛為止！',
+            '哇哈哈！戳俺的頭像可是會觸發超爆笑短劇的喔！準備好接招了沒？'
+          ],
+          study: [
+            '喔喔喔！讀書任務圓滿達成！這波操作簡直跟俺的雙關語一樣流暢啊，讚啦！',
+            '題目太難想哭？別怕！俺先演一段「考卷大魔王被姊姊秒殺」的短劇給你看！',
+            '專注力爆表耶你！俺宣布頒發給你「本日最帥學霸獎」，請上台領獎！'
+          ],
+          milestone: [
+            '鏘鏘鏘鏘～新成就解鎖啦！俺已經準備好拉炮跟彩帶，幫你辦一場超熱鬧的慶功宴！',
+            '太神了吧！你收集成就的速度比魚游得還快耶！俺真的超佩服你的啦！',
+            '這張卡片交給你囉！以後覺得累的時候，記得回來找俺聽笑話充電喔！'
+          ]
+        }
+      },
+      {
+        id: 'sana', name: '🌺サナー', emoji: '🌺', bg: '#FFEDD5',
+        tag: '陽光派對高情商暖男',
+        lines: {
+          daily: [
+            '喲！今天狀況怎麼樣？別給自己太大壓力嘛，開心一點效率才會高，對吧！',
+            '喂喂，別一個人悶著頭硬撐嘛！有什麼事我們一起想辦法就好啦，先去喝杯飲料休息一下！',
+            '哈哈，戳俺幹嘛啦～想找人聊天的話隨時都可以喔，俺永遠都在你這邊嘛！'
+          ],
+          study: [
+            'Nice！剛才那段讀書時間表現超讚的耶！俺就說你認真起來完全沒問題嘛，對吧！',
+            '不會的題目直接丟給姊姊求救就對了啦！搞懂之後再復仇一波，超爽的對吧！',
+            '一步一步來就很棒了喔，今天的你已經比昨天更進步了，給自己一個擊掌吧！'
+          ],
+          milestone: [
+            '喔耶！！恭喜解鎖新成就！這絕對值得開一場草莓牛奶慶功派對，對吧！',
+            '太強了吧你！這麼亮眼的成績，俺真想大聲向全世界炫耀你有多努力呢！',
+            '這張超棒的紀念卡片收好囉！不管什麼時候，俺都會用最陽光的笑容挺你的嘛！'
+          ]
+        }
+      },
+      {
+        id: 'koharu', name: '御劍虎春', emoji: '🐯', bg: '#FEF08A',
+        tag: '可靠直率的青春應援',
+        lines: {
+          daily: [
+            '嗨！今天也充滿幹勁地出發吧！把想做的事情一件件排好，感覺超棒的對吧！',
+            '全力衝刺之後就要好好喘口氣！休息時間就盡情做喜歡的事，充飽電再上！',
+            '嘿嘿，戳我頭像是要跟我擊掌嗎？啪！今天也一定會是超棒的一天！'
+          ],
+          study: [
+            '太棒了！又確實攻克一個讀書時段！這種認真執著的態度真的超帥氣的！',
+            '遇到難題絕不退縮、找姊姊問清楚再戰一次，這才是最熱血的學習精神！',
+            '專注力滿點！照這個氣勢衝下去，不管什麼測驗都一定能順利過關的！'
+          ],
+          milestone: [
+            '耶！！新成就達成！看到你這麼努力拿到這個獎章，我都跟著熱血起來了！',
+            '了不起！這可是靠你自己的雙手拼出來的榮耀喔，真的超級厲害！',
+            '把這張卡片好好收進玩具箱吧！下一個目標我們也一起全力以赴！'
+          ]
+        }
+      }
+    ];
+
+    /* 階段性 49 / 99 / 149 / 200 專屬多人互動慶典劇本 */
+    const MILESTONE_SCRIPTS = {
+      49: [
+        { charId: 'blacksapphire', text: '麥克風測試！緊急插播！各位聽眾，螢幕前的主角竟然一口氣突破 49 個成就大關啦！這收視率簡直要衝破天際了呢～' },
+        { charId: 'wendy', text: '觀測報告！現場偵測到罕見的粉紅色幸運高氣壓，代表你這段時間的讀書節奏超級穩定……啊、我沒有講太長吧？總之恭喜你！' },
+        { charId: 'ochaco', text: '哇啊～49 個成就耶！！好厲害喔！我們還一起準備了 +10 枚藝廊代幣要送你，快去翻翻看推角藝廊吧！' },
+        { charId: 'harurit', text: '我一直都很相信你做得到！這只是旅程中第一個超棒的里程碑，接下來我們也會繼續並肩守護你喔！' }
+      ],
+      99: [
+        { charId: 'rimicha', text: '鏘鏘鏘鏘～不得了啦！竟然已經達成第 99 個成就！俺先來翻兩個後空翻幫你慶祝——哇差點撞到茶壺！' },
+        { charId: 'romarish', text: 'リミチャ閣下請小心點呢。貴安，能夠走到 99 個成就真是令人驚嘆的毅力，私為您泡好了慶典專用大吉嶺紅茶，請享用。' },
+        { charId: 'merold', text: '欸～不知不覺都快破百了呢。雖然僕平常總說別太拚，但看到你這麼亮眼的成績，還是得給你滿分嘉獎才行♪ +10 枚代幣收好喔。' },
+        { charId: 'sana', text: '99 個成就超神的好嗎！今天一定要好好獎勵自己喝杯喜歡的飲料，對吧！我們永遠在背後挺你啦！' }
+      ],
+      149: [
+        { charId: 'pruss', text: '一轉眼就走到第 149 個成就了喔。回頭看看這一路上的風景，每一步都是你穩穩走出來的呢，真想為你寫一首長詩。' },
+        { charId: 'annie', text: '哇呼～『💕安妮的玩具箱💕』已經閃亮亮裝滿四分之三啦！這份 +10 枚代幣驚喜盒一定要好好收下喔！' },
+        { charId: 'tamaki', text: '……149 個……好、好耀眼……我都要張不開眼睛了……你真的像太陽一樣，一直都很努力……超級佩服你……' },
+        { charId: 'tsuyu', text: '已經完成四分之三了呢，呱。保持現在這種勞逸結合的好節奏，距離終極大師只剩最後一段路囉，加油！' }
+      ],
+      200: [
+        { charId: 'blacksapphire', text: '【200 成就終極特報！】全體聽眾請起立鼓掌！傳說中的「終極成就大師 👑」今天正式誕生啦！！' },
+        { charId: 'wendy', text: '大氣觀測史上的奇蹟！天空出現了 20 道彩虹——代表我們全員的祝福都為你集結在一起了！' },
+        { charId: 'tamaki', text: '……你居然真的全部完成了……我、我鼓起全部的勇氣大喊一聲：你真的是全世界最耀眼的人！！' },
+        { charId: 'tsuyu', text: '全部 200 個成就制霸，真的太了不起了，呱！請為自己感到滿滿的驕傲喔。' },
+        { charId: 'toga', text: '哇啊啊～200 個全滿！！努力到最後一刻的你真的超級超級可愛的說～♡' },
+        { charId: 'ochaco', text: '太神啦！！全制霸大成功！！開心得我都快飄到天花板上了，恭喜你！！' },
+        { charId: 'misa', text: '海砂宣布今天就是你的專屬紀念日♡ 200/200 滿貫偶像非你莫屬！' },
+        { charId: 'sallie', text: '哈！我就說你骨子裡超有本事的吧！200 個成就全部拿下，痛快極了！' },
+        { charId: 'octavia', text: '……200 顆星星全都點亮了呢。說真的，這片由你親手點亮的星空……非常漂亮。恭喜。' },
+        { charId: 'niffty', text: '刷刷刷！200 個徽章擦得亮晶晶排成一排，簡直完美到不行！！耶咿！！' },
+        { charId: 'nemu', text: '一路看著你這麼自律又溫柔地對待自己，能陪你走到第 200 個成就真的好幸福呢。' },
+        { charId: 'annie', text: '『💕安妮的玩具箱💕』大圓滿！！謝謝你把我們每一個人的祝福都珍藏起來喔！' },
+        { charId: 'gangle', text: '嗚嗚……喜劇面具超閃亮！我要把你達成 200 成就的模樣畫成最棒的紀念畫冊！' },
+        { charId: 'merold', text: '欸～竟然真的全制霸了呀。真不愧是僕最看好的孩子呢，今天准你盡情撒嬌放鬆喔♪' },
+        { charId: 'romarish', text: '私已為您備妥最高規格的慶功午茶宴席。您這段日子的努力，值得世上最溫柔的讚美。' },
+        { charId: 'harurit', text: '太棒了！！我就知道只要相信自己、一步步往前走，你絕對能抵達終點！恭喜成為終極大師！' },
+        { charId: 'pruss', text: '這趟 200 成就的旅途真是精彩萬分呢。收下下方的實體大獎兌換券，好好去享受假期吧喔！' },
+        { charId: 'rimicha', text: '全場拉炮齊發！！砰砰砰！！俺宣布今天由俺負責表演一整晚喜劇短劇幫你慶功啦！' },
+        { charId: 'sana', text: '200/200 大滿貫！快把下面姊姊準備的實體獎品兌換券截圖拿去兌換，這全是你應得的嘛！' },
+        { charId: 'koharu', text: '超熱血的大結局！不管是讀書還是夢想，你已經證明自己超強大了！未來也繼續閃耀吧！' }
+      ]
+    };
+
+    /* =====================================================================
+       2. 完整 200 個不重複成就庫（100 可愛日常 + 99 讀書里程碑 + 第 200 終極）
+       ===================================================================== */
+    function build200Achievements() {
+      const list = [];
+      let id = 1;
+      const add = (title, category, checkFn) => {
+        const charIdx = (id - 1) % CHARACTERS.length;
+        list.push({ id, title, category, charId: CHARACTERS[charIdx].id, check: checkFn });
+        id++;
+      };
+
+      // --- A. 100 個可愛無意義日常成就 ---
+      add('初次見面！草莓牛奶開張大吉 🍓', 'daily', s => s.stats.visits >= 1);
+      add('好寶寶都有看使用說明 📖', 'daily', s => s.stats.openedHelp >= 1);
+      add('好奇心滿滿：翻開安妮的玩具箱 💕', 'daily', s => s.stats.openedToybox >= 1);
+      add('美術館巡禮：踏入推角藝廊 🖼️', 'daily', s => s.stats.openedGallery >= 1);
+      add('戳戳樂初體驗：第一次戳值日生 👉', 'daily', s => s.totalAvatarClicks >= 1);
+      add('愛不釋手：累計戳值日生 3 次 💗', 'daily', s => s.totalAvatarClicks >= 3);
+      add('戳戳狂魔：累計戳值日生 5 次 ✨', 'daily', s => s.totalAvatarClicks >= 5);
+      add('推角互動達人：累計戳值日生 10 次 🌟', 'daily', s => s.totalAvatarClicks >= 10);
+      add('手指停不下來：累計戳值日生 20 次 🎀', 'daily', s => s.totalAvatarClicks >= 20);
+      add('超黏人應援粉：累計戳值日生 35 次 💕', 'daily', s => s.totalAvatarClicks >= 35);
+      add('戳出滿滿幸運：累計戳值日生 50 次 🍀', 'daily', s => s.totalAvatarClicks >= 50);
+      add('終極戳戳大師：累計戳值日生 80 次 👑', 'daily', s => s.totalAvatarClicks >= 80);
+      add('命運的轉盤：第一次隨機抽值日生 🎲', 'daily', s => s.stats.randomDuty >= 1);
+      add('抽卡手氣王：隨機抽值日生 5 次 🎰', 'daily', s => s.stats.randomDuty >= 5);
+      add('選擇困難症？隨機抽值日生 15 次 💫', 'daily', s => s.stats.randomDuty >= 15);
+      add('真愛指定席：手動自選值日生 1 次 💖', 'daily', s => s.stats.manualDuty >= 1);
+      add('專情應援家：手動自選值日生 5 次 🌹', 'daily', s => s.stats.manualDuty >= 5);
+      add('雨露均霑：3 位不同推角當過值日生 🌸', 'daily', s => (s.stats.dutyCharsVisited || []).length >= 3);
+      add('推角後宮團：5 位不同推角當過值日生 💐', 'daily', s => (s.stats.dutyCharsVisited || []).length >= 5);
+      add('全員集合一半：10 位推角當過值日生 🎶', 'daily', s => (s.stats.dutyCharsVisited || []).length >= 10);
+      add('差一點就大滿貫：15 位推角當過值日生 🌈', 'daily', s => (s.stats.dutyCharsVisited || []).length >= 15);
+      add('20 位推角全員到齊大滿貫！🎊', 'daily', s => (s.stats.dutyCharsVisited || []).length >= 20);
+      add('懂得愛自己：排定第一個休息時段 ☕', 'daily', s => s.stats.restAdded >= 1);
+      add('放鬆小天才：累計排定 5 個休息時段 🧁', 'daily', s => s.stats.restAdded >= 5);
+      add('悠閒下午茶：累計排定 15 個休息時段 🫖', 'daily', s => s.stats.restAdded >= 15);
+      add('勞逸結合初體驗：領取第一次獎勵幣 ⚖️', 'daily', s => s.stats.balanceBonuses >= 1);
+      add('自律又會玩：領取 3 次勞逸結合獎勵幣 🎈', 'daily', s => s.stats.balanceBonuses >= 3);
+      add('時間管理魔法師：領取 7 次勞逸結合幣 🪄', 'daily', s => s.stats.balanceBonuses >= 7);
+      add('完美生活節奏：領取 15 次勞逸結合幣 🎵', 'daily', s => s.stats.balanceBonuses >= 15);
+      add('計畫通誕生：新增第一個行事曆行程 📅', 'daily', s => s.stats.schedAdded >= 1);
+      add('充實的一週：累計新增 10 個行程 📝', 'daily', s => s.stats.schedAdded >= 10);
+      add('行程小管家：累計新增 25 個行程 🗂️', 'daily', s => s.stats.schedAdded >= 25);
+      add('超強規劃師：累計新增 50 個行程 📒', 'daily', s => s.stats.schedAdded >= 50);
+      add('精益求精：第一次編輯修改行程 ✏️', 'daily', s => s.stats.schedEdited >= 1);
+      add('隨機應變：累計編輯行程 5 次 🔄', 'daily', s => s.stats.schedEdited >= 5);
+      add('斷捨離小能手：第一次刪除行程 🗑️', 'daily', s => s.stats.schedDeleted >= 1);
+      add('早起的鳥兒有糖吃：早上 8 點前造訪 🌅', 'daily', s => s.stats.earlyBird >= 1);
+      add('午安草莓牛奶：中午 12～14 點造訪 ☀️', 'daily', s => s.stats.noonVisit >= 1);
+      add('午後點心時光：下午 15～17 點造訪 🍰', 'daily', s => s.stats.afternoonVisit >= 1);
+      add('星光伴讀：晚上 20～23 點造訪 🌙', 'daily', s => s.stats.eveningVisit >= 1);
+      add('夜貓子抓包！半夜 12 點後還在看網頁 🦉', 'daily', s => s.stats.midnightVisit >= 1);
+      add('天天見面：累計簽到 2 天 🗓️', 'daily', s => (s.checkInDates || []).length >= 2);
+      add('三日不間斷：累計簽到 3 天 🌱', 'daily', s => (s.checkInDates || []).length >= 3);
+      add('一週全勤小天使：累計簽到 7 天 🌷', 'daily', s => (s.checkInDates || []).length >= 7);
+      add('半個月的陪伴：累計簽到 14 天 🌻', 'daily', s => (s.checkInDates || []).length >= 14);
+      add('滿月紀念日：累計簽到 30 天 🌕', 'daily', s => (s.checkInDates || []).length >= 30);
+      add('雙月鐵粉：累計簽到 60 天 💎', 'daily', s => (s.checkInDates || []).length >= 60);
+      add('百日傳說：累計簽到 100 天 🏆', 'daily', s => (s.checkInDates || []).length >= 100);
+      add('留存備份好習慣：第一次匯出進度回報 📤', 'daily', s => s.stats.exports >= 1);
+      add('乖巧備份王：累計匯出進度 5 次 💌', 'daily', s => s.stats.exports >= 5);
+      add('資料匯入成功！第一次匯入備份檔 📥', 'daily', s => s.stats.imports >= 1);
+      add('補給滿滿：累計匯入檔案 3 次 🎁', 'daily', s => s.stats.imports >= 3);
+      add('小富婆起步：累計獲得 5 枚代幣 🪙', 'daily', s => s.stats.totalTokensEarned >= 5);
+      add('叮叮噹噹：累計獲得 15 枚代幣 💰', 'daily', s => s.stats.totalTokensEarned >= 15);
+      add('粉紅金庫：累計獲得 30 枚代幣 🏦', 'daily', s => s.stats.totalTokensEarned >= 30);
+      add('代幣大富翁：累計獲得 60 枚代幣 👑', 'daily', s => s.stats.totalTokensEarned >= 60);
+      add('應援土豪：累計獲得 100 枚代幣 💎', 'daily', s => s.stats.totalTokensEarned >= 100);
+      add('超級代幣收藏家：累計獲得 200 枚代幣 ✨', 'daily', s => s.stats.totalTokensEarned >= 200);
+      add('番茄鐘啟動！第一次按下專注計時 🍅', 'daily', s => s.stats.pomoStarted >= 1);
+      add('嘀嗒嘀嗒：累計啟動番茄鐘 5 次 ⏰', 'daily', s => s.stats.pomoStarted >= 5);
+      add('番茄小農夫：累計啟動番茄鐘 15 次 🌿', 'daily', s => s.stats.pomoStarted >= 15);
+      add('偷閒也要寫題目：在休息日／休息後做測驗 😜', 'daily', s => s.stats.quizAfterRest >= 1);
+      add('雙倍快樂：同一天完成讀書又做測驗 🎀', 'daily', s => s.stats.studyAndQuizSameDay >= 1);
+      add('細心小讀者：點開使用說明 3 次 📚', 'daily', s => s.stats.openedHelp >= 3);
+      add('愛逛玩具箱：開啟玩具箱 5 次 🧸', 'daily', s => s.stats.openedToybox >= 5);
+      add('玩具箱常客：開啟玩具箱 15 次 🎠', 'daily', s => s.stats.openedToybox >= 15);
+      add('藝廊鑑賞家：開啟藝廊 5 次 🎨', 'daily', s => s.stats.openedGallery >= 5);
+      add('藝廊常駐粉：開啟藝廊 15 次 🖼️', 'daily', s => s.stats.openedGallery >= 15);
+      add('幸運彩蛋獵人：領取 1 次每日頭像彩蛋 🥚', 'daily', s => s.stats.dailyEggs >= 1);
+      add('彩蛋收集家：領取 3 次每日頭像彩蛋 🐣', 'daily', s => s.stats.dailyEggs >= 3);
+      add('幸運女神眷顧：領取 7 次每日頭像彩蛋 🍀', 'daily', s => s.stats.dailyEggs >= 7);
+      add('彩蛋大滿貫：領取 15 次每日頭像彩蛋 🌟', 'daily', s => s.stats.dailyEggs >= 15);
+      add('切換日期看看明天：瀏覽其他日期行事曆 📆', 'daily', s => s.stats.dateSwitched >= 1);
+      add('時間旅人：切換行事曆日期 10 次 ⏳', 'daily', s => s.stats.dateSwitched >= 10);
+      add('週末也不鬆懈：在星期六或日打開網站 🌈', 'daily', s => s.stats.weekendVisit >= 1);
+      add('平日元氣滿滿：在星期一至五打開網站 🎒', 'daily', s => s.stats.weekdayVisit >= 1);
+      add('大圖欣賞家：點開放大已解鎖的藝廊圖 🔍', 'daily', s => s.stats.lightboxViews >= 1);
+      add('細細品味：放大欣賞藝廊圖 5 次 💘', 'daily', s => s.stats.lightboxViews >= 5);
+      add('篩選達人：使用玩具箱分類篩選功能 🏷️', 'daily', s => s.stats.toyboxFiltered >= 1);
+      add('多采多姿的一天：單日排定 3 個以上行程 🌟', 'daily', s => s.stats.maxDailySched >= 3);
+      add('超級充實日：單日排定 5 個以上行程 🔥', 'daily', s => s.stats.maxDailySched >= 5);
+      add('完美主義日：單日排定 7 個以上行程 💫', 'daily', s => s.stats.maxDailySched >= 7);
+      add('早睡早起？早上 10 點前完成一個行程 🌤️', 'daily', s => s.stats.morningTaskDone >= 1);
+      add('夜光努力家：晚上 21 點後完成一個行程 🌠', 'daily', s => s.stats.nightTaskDone >= 1);
+      add('小試身手：解鎖第 5 個成就 🎀', 'daily', s => s.unlockedAchievements.length >= 5);
+      add('成就小新手：解鎖第 10 個成就 🍬', 'daily', s => s.unlockedAchievements.length >= 10);
+      add('閃亮收集家：解鎖第 20 個成就 🧁', 'daily', s => s.unlockedAchievements.length >= 20);
+      add('粉紅徽章牆：解鎖第 30 個成就 🍓', 'daily', s => s.unlockedAchievements.length >= 30);
+      add('接近半百啦：解鎖第 40 個成就 🎈', 'daily', s => s.unlockedAchievements.length >= 40);
+      add('🎉 中型慶典 I：解鎖第 49 個成就！', 'daily', s => s.unlockedAchievements.length >= 49);
+      add('突破 60 大關：解鎖第 60 個成就 💐', 'daily', s => s.unlockedAchievements.length >= 60);
+      add('幸運 77：解鎖第 77 個成就 🍀', 'daily', s => s.unlockedAchievements.length >= 77);
+      add('距離破百不遠：解鎖第 90 個成就 🚀', 'daily', s => s.unlockedAchievements.length >= 90);
+      add('🎉 中型慶典 II：解鎖第 99 個成就！', 'daily', s => s.unlockedAchievements.length >= 99);
+      add('破百俱樂部：解鎖第 110 個成就 🌟', 'daily', s => s.unlockedAchievements.length >= 110);
+      add('玩具箱快滿了：解鎖第 125 個成就 🧸', 'daily', s => s.unlockedAchievements.length >= 125);
+      add('超級收藏大師：解鎖第 140 個成就 💎', 'daily', s => s.unlockedAchievements.length >= 140);
+      add('🎉 中型慶典 III：解鎖第 149 個成就！', 'daily', s => s.unlockedAchievements.length >= 149);
+      add('邁向傳說之路：解鎖第 170 個成就 🌈', 'daily', s => s.unlockedAchievements.length >= 170);
+      add('只差最後一步！解鎖第 190 個成就 🔥', 'daily', s => s.unlockedAchievements.length >= 190);
+
+      // --- B. 99 個讀書與作答里程碑成就 ---
+      [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 65, 80, 100].forEach(n => {
+        add(`累計完成 ${n} 個讀書時段 📚`, 'study', s => s.stats.studyCompleted >= n);
+      });
+      [1, 3, 5, 10, 15, 25, 40, 60].forEach(n => {
+        add(`乖乖完成 ${n} 個休息時段 ☕`, 'study', s => s.stats.restCompleted >= n);
+      });
+      [1, 2, 3, 5, 8, 10, 15, 20, 30, 50].forEach(n => {
+        add(`番茄鐘專注達標 ${n} 次 🍅`, 'study', s => s.stats.pomoCompleted >= n);
+      });
+      [1, 2, 3, 5, 8, 10, 15, 20, 30, 50].forEach(n => {
+        add(`完成線上測驗 ${n} 次 📝`, 'study', s => s.stats.quizzesSubmitted >= n);
+      });
+      [1, 2, 3, 5, 8, 10, 15, 20].forEach(n => {
+        add(`測驗滿分全對 ${n} 次 💯`, 'study', s => s.stats.perfectQuizzes >= n);
+      });
+      [1, 3, 5, 10, 15, 20, 30, 40, 50, 75, 100, 125, 150, 200, 300].forEach(n => {
+        add(`累計答對 ${n} 道題目 ✨`, 'study', s => s.stats.totalCorrect >= n);
+      });
+      [1, 3, 5, 10, 15, 25].forEach(n => {
+        add(`勇敢發問：使用「姊姊幫幫我」${n} 次 🆘`, 'study', s => s.stats.helpRequested >= n);
+      });
+      [1, 2, 3, 5, 10, 15, 25].forEach(n => {
+        add(`茅塞頓開：點選「✨ 我搞懂了！」${n} 次 💡`, 'study', s => s.stats.helpUnderstood >= n);
+      });
+      [1, 2, 3, 5, 10, 15].forEach(n => {
+        add(`錯題大復仇成功 ${n} 次 🔥`, 'study', s => s.stats.revengeWins >= n);
+      });
+      [1, 4, 8, 12, 16, 25, 40, 60, 80, 100].forEach(n => {
+        add(`藝廊翻開 ${n} 格粉嫩方塊 🧩`, 'study', s => s.stats.tilesUnlocked >= n);
+      });
+      [1, 2, 3, 5].forEach(n => {
+        add(`完整解鎖 ${n} 張推角藝廊大圖 🖼️`, 'study', s => s.stats.galleryCompleted >= n);
+      });
+
+      // --- C. 第 200 個終極成就 ---
+      add('終極成就大師 👑（完成前 199 個成就解鎖）', 'study', s => {
+        return s.unlockedAchievements.filter(k => Number(k) !== 200).length >= 199;
+      });
+
+      return list;
+    }
+
+    const ACHIEVEMENTS = build200Achievements();
+
+    /* =====================================================================
+       3. 本機 IndexedDB 快取引擎（離線保障與圖片快取）
+       ===================================================================== */
+    const DB_NAME = 'PinkStudyCheerCloudCacheDB';
+    const DB_VERSION = 1;
+    let idbInstance = null;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv')) {
+              db.createObjectStore('kv');
+            }
+          };
+          req.onsuccess = (e) => {
+            idbInstance = e.target.result;
+            resolve(idbInstance);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function idbGet(key) {
+      return new Promise((resolve) => {
+        if (!idbInstance) return resolve(null);
+        try {
+          const tx = idbInstance.transaction('kv', 'readonly');
+          const req = tx.objectStore('kv').get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbSet(key, val) {
+      return new Promise((resolve) => {
+        if (!idbInstance) return resolve();
+        try {
+          const tx = idbInstance.transaction('kv', 'readwrite');
+          const req = tx.objectStore('kv').put(val, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    /* =====================================================================
+       4. 10 張純 Canvas 預設藝廊插畫 ＆ 2 組台灣國中會考範例題組
+       ===================================================================== */
+    const DEMO_GALLERY_THEMES = [
+      { id: 'demo-gal-1', title: '✨ 馬卡龍星空應援海報', gridSize: 4, c1: '#FFD1DC', c2: '#E9D5FF', c3: '#BAE6FD', emoji: '🌙', sub: '你是最閃亮的那顆星 ٩(ˊᗜˋ*)و', pattern: 'stars' },
+      { id: 'demo-gal-2', title: '🍓 草莓蝴蝶結應援海報', gridSize: 5, c1: '#FFF0F5', c2: '#FFB7C5', c3: '#F472B6', emoji: '🎀', sub: '讀書辛苦了！給你滿分應援 ♡', pattern: 'grid' },
+      { id: 'demo-gal-3', title: '⛅ 溫蒂的晴空觀測站', gridSize: 4, c1: '#E0F2FE', c2: '#BAE6FD', c3: '#FFD1DC', emoji: '⛅', sub: '偵測到專注力氣流穩定上升中！', pattern: 'dots' },
+      { id: 'demo-gal-4', title: '🎙️ 黑藍寶石午夜廣播室', gridSize: 5, c1: '#E0E7FF', c2: '#C7D2FE', c3: '#FBCFE8', emoji: '🎙️', sub: '現場最新連線：今天也超棒喔～', pattern: 'waves' },
+      { id: 'demo-gal-5', title: '🌹 貴族管家的午後茶會', gridSize: 4, c1: '#FCE7F3', c2: '#FBCFE8', c3: '#FDE68A', emoji: '🌹', sub: '喝杯花草茶配點心休息一下吧', pattern: 'diamonds' },
+      { id: 'demo-gal-6', title: '🧸 安妮的夢幻玩具城堡', gridSize: 5, c1: '#FFEDD5', c2: '#FED7AA', c3: '#FFD1DC', emoji: '🧸', sub: '每一步努力都是閃亮小積木 ✨', pattern: 'stars' },
+      { id: 'demo-gal-7', title: '🎼 慵懶騎士的甜點午茶', gridSize: 4, c1: '#F3E8FF', c2: '#E9D5FF', c3: '#FFD1DC', emoji: '🎼', sub: '放輕鬆一點，太緊繃會困擾喔♪', pattern: 'dots' },
+      { id: 'demo-gal-8', title: '🍀 旅人的微風散步小徑', gridSize: 5, c1: '#DCFCE7', c2: '#BBF7D0', c3: '#FEF08A', emoji: '🍀', sub: '偶爾繞個遠路散散步也很棒喔', pattern: 'waves' },
+      { id: 'demo-gal-9', title: '🍎 忠犬騎士的熱血應援旗', gridSize: 4, c1: '#FEE2E2', c2: '#FECACA', c3: '#FDE68A', emoji: '🍎', sub: '無論發生什麼我都會接住你的！', pattern: 'diamonds' },
+      { id: 'demo-gal-10', title: '🌸 20位推角全員應援祭典', gridSize: 5, c1: '#FFE4EC', c2: '#FFD1DC', c3: '#E9D5FF', emoji: '🌸', sub: '20位推角永遠在背後為你加油！', pattern: 'grid' }
+    ];
+
+    const demoGalleryImageMemo = {};
+
+    function generateDemoGalleryImage(themeIndex) {
+      const idx = Math.abs(Number(themeIndex) || 0) % DEMO_GALLERY_THEMES.length;
+      if (demoGalleryImageMemo[idx]) return demoGalleryImageMemo[idx];
+      const theme = DEMO_GALLERY_THEMES[idx];
+
+      const c = document.createElement('canvas');
+      c.width = 600;
+      c.height = 600;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 600, 600);
+      grad.addColorStop(0, theme.c1);
+      grad.addColorStop(0.55, theme.c2);
+      grad.addColorStop(1, theme.c3);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 600, 600);
+
+      if (theme.pattern === 'grid') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+        ctx.lineWidth = 5;
+        for (let i = 0; i <= 600; i += 60) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 600); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(600, i); ctx.stroke();
+        }
+      } else if (theme.pattern === 'dots') {
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        for (let x = 35; x < 600; x += 70) {
+          for (let y = 35; y < 600; y += 70) {
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (theme.pattern === 'waves') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 6;
+        for (let y = 60; y < 600; y += 85) {
+          ctx.beginPath();
+          for (let x = 0; x <= 600; x += 20) {
+            ctx.lineTo(x, y + Math.sin(x * 0.03) * 16);
+          }
+          ctx.stroke();
+        }
+      } else if (theme.pattern === 'diamonds') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 4;
+        for (let x = 60; x < 600; x += 120) {
+          for (let y = 60; y < 600; y += 120) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 28); ctx.lineTo(x + 28, y);
+            ctx.lineTo(x, y + 28); ctx.lineTo(x - 28, y);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      } else {
+        for (let i = 0; i < 45; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.78)';
+          ctx.beginPath();
+          ctx.arc((i * 137) % 580 + 10, (i * 89) % 580 + 10, (i % 5) + 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(24, 24, 552, 552);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(300, 245, 118, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#F472B6';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      ctx.font = '108px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(theme.emoji, 300, 250);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillRect(50, 405, 500, 128);
+      ctx.strokeStyle = '#FFB7C5';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(50, 405, 500, 128);
+
+      ctx.fillStyle = '#D6336C';
+      ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
+      ctx.fillText(theme.title, 300, 448);
+
+      ctx.fillStyle = '#5A3E4B';
+      ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+      ctx.fillText(theme.sub, 300, 496);
+
+      const url = c.toDataURL('image/png');
+      demoGalleryImageMemo[idx] = url;
+      return url;
+    }
+
+    function buildDefault10GalleryMeta() {
+      return DEMO_GALLERY_THEMES.map((theme, idx) => ({
+        id: theme.id,
+        title: theme.title,
+        gridSize: theme.gridSize,
+        hasCustomImage: false,
+        themeIndex: idx
+      }));
+    }
+
+    const DEFAULT_QUIZ_PACKS = [
+      {
+        id: 'demo-warmup-1',
+        title: '🌸 示範題組一：國中綜合與國文暖身測驗',
+        createdAt: '2026-12-01',
+        questions: [
+          {
+            id: 'dq-1',
+            question: '英文單字 "Meteorologist" 指的是下列哪一種職業？',
+            options: ['地質學家', '氣象學家', '天文學家', '海洋學家'],
+            answer: 1,
+            explanation: 'Meteorologist 是「氣象學家」（就像我們的推角溫蒂一樣喔⛅）！'
+          },
+          {
+            id: 'dq-2',
+            question: '數學暖身：若 3x + 7 = 22，請問 x 的值是多少？',
+            options: ['3', '4', '5', '6'],
+            answer: 2,
+            explanation: '將 7 移項得到 3x = 15，兩邊同除以 3，即可算出 x = 5！'
+          },
+          {
+            id: 'dq-3',
+            question: '理化觀念：在標準大氣壓下，純水的沸點是攝氏幾度？',
+            options: ['0°C', '50°C', '100°C', '120°C'],
+            answer: 2,
+            explanation: '在 1 大氣壓下，純水的冰點是 0°C，沸點是 100°C 喔！'
+          },
+          {
+            id: 'dq-4',
+            question: '國文成語：形容讀書非常專心、不受外界干擾，最適合用哪一個成語？',
+            options: ['聚精會神', '走馬看花', '半途而廢', '三心二意'],
+            answer: 0,
+            explanation: '「聚精會神」形容集中精神、全神貫注，就像開啟番茄鐘讀書的你一樣！'
+          }
+        ]
+      },
+      {
+        id: 'demo-social-2',
+        title: '🌏 示範題組二：國中社會（地理＆歷史）會考暖身',
+        createdAt: '2026-12-01',
+        questions: [
+          {
+            id: 'dq-5',
+            question: '臺灣本島地形以山地與丘陵為主，請問貫穿臺灣南北、被稱為「臺灣屋脊」的是哪一座山脈？',
+            options: ['海岸山脈', '中央山脈', '阿里山山脈', '雪山山脈'],
+            answer: 1,
+            explanation: '中央山脈北起蘇澳、南至鵝鑾鼻，縱貫臺灣全島，是臺灣最重要的分水嶺與屋脊。'
+          },
+          {
+            id: 'dq-6',
+            question: '臺灣在 17 世紀大航海時代，曾先後受到歐洲哪兩個國家的統治？',
+            options: ['英國、法國', '荷蘭、西班牙', '葡萄牙、德國', '荷蘭、義大利'],
+            answer: 1,
+            explanation: '17 世紀荷蘭占領臺灣南部（熱蘭遮城），西班牙則曾短暫占領臺灣北部（聖薩爾瓦多城）。'
+          },
+          {
+            id: 'dq-7',
+            question: '臺灣冬季盛行東北季風，請問下列哪一個地區在冬季最容易出現陰雨綿綿的天氣？',
+            options: ['基隆與宜蘭', '高雄與屏東', '臺南與嘉義', '澎湖與金門'],
+            answer: 0,
+            explanation: '東北季風經過東海帶來水氣，受到雪山與中央山脈阻擋，在迎風面的基隆、宜蘭形成地形雨。'
+          }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       5. 應用程式全域狀態（對應 Firestore 分流架構）
+       ===================================================================== */
+    function createDefaultSisterState() {
+      return {
+        schedules: [],
+        quizSubmissions: {},      // quizId -> { score, total, answers:{}, submittedAt }
+        helpRequests: {},         // qId -> { qId, quizId, quizTitle, question, options, answer, explanation, note, status, adminNote }
+        claimedHelpIds: [],       // 已領取 +2 代幣獎勵的求助題 ID
+        unlockedAchievements: [], // 已解鎖成就 ID 陣列（數字）
+        unlockedDetails: {},      // achId -> { unlockedAt, charId, quote }
+        milestoneShown: {},       // '49':true, '99':true, '149':true, '200':true
+        tokens: 3,                // 新手見面禮 3 枚代幣
+        galleryUnlocked: {},      // imgId -> [tileIndex, ...]
+        checkInDates: [],         // 累計簽到日期陣列 ['YYYY-MM-DD', ...]
+        dailyEasterEggDate: '',
+        dailyRestBonusDates: [],
+        dutyCharId: 'wendy',
+        totalAvatarClicks: 0,
+        stats: {
+          visits: 0, openedHelp: 0, openedToybox: 0, openedGallery: 0,
+          randomDuty: 0, manualDuty: 0, dutyCharsVisited: ['wendy'],
+          restAdded: 0, balanceBonuses: 0, schedAdded: 0, schedEdited: 0, schedDeleted: 0,
+          earlyBird: 0, noonVisit: 0, afternoonVisit: 0, eveningVisit: 0, midnightVisit: 0,
+          exports: 0, imports: 0, totalTokensEarned: 3,
+          pomoStarted: 0, pomoCompleted: 0, quizAfterRest: 0, studyAndQuizSameDay: 0,
+          dailyEggs: 0, dateSwitched: 0, weekendVisit: 0, weekdayVisit: 0,
+          lightboxViews: 0, toyboxFiltered: 0, maxDailySched: 0, morningTaskDone: 0, nightTaskDone: 0,
+          studyCompleted: 0, restCompleted: 0, quizzesSubmitted: 0, perfectQuizzes: 0,
+          totalCorrect: 0, helpRequested: 0, helpUnderstood: 0, revengeWins: 0,
+          tilesUnlocked: 0, galleryCompleted: 0
+        },
+        updatedAt: 0,
+        updatedBy: ''
+      };
+    }
+
+    function createDefaultAdminMeta() {
+      return {
+        quizzes: JSON.parse(JSON.stringify(DEFAULT_QUIZ_PACKS)),
+        resolvedHelpIds: [],
+        resolvedHelpMap: {}, // qId -> { status:'resolved', adminNote:'' }
+        rewardVoucher: '兌換安利美特購物金 500 元＋最愛飲料一杯券 🎟️',
+        galleryMeta: buildDefault10GalleryMeta(),
+        updatedAt: 0,
+        updatedBy: ''
+      };
+    }
+
+    let sisterState = createDefaultSisterState();
+    let adminMeta = createDefaultAdminMeta();
+    let avatarCache = {};       // charId -> dataUrl（對應 Firestore avatar_<charId>）
+    let galleryImgCache = {};   // galleryId -> dataUrl（對應 Firestore gallery_img_<galleryId>）
+
+    let isAdminMode = false;
+    let isAdminUnlocked = false; // 防暴雷密碼鎖：切回妹妹端立即重置為 false
+    let currentSisterTab = 'dashboard';
+    let currentAdminTab = 'quiz-maker';
+    let currentToyboxFilter = 'all';
+    let currentAdminHelpFilter = 'all';
+    let editingScheduleId = null;
+    let activeQuizId = null;
+    let isRevengeMode = false;
+    let parsedQuizDraft = [];
+    let celebrationQueue = [];
+    let isCelebrationOpen = false;
+
+    // 番茄鐘狀態
+    let pomoInterval = null;
+    let pomoSecondsLeft = 1500;
+    let pomoRunning = false;
+    let pomoTargetSchedId = null;
+
+    /* =====================================================================
+       6. 狀態正規化、本機快取與 Firestore 即時同步層
+       ===================================================================== */
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function normalizeSisterState(raw) {
+      const base = createDefaultSisterState();
+      if (!raw || typeof raw !== 'object') return base;
+
+      const merged = {
+        ...base,
+        ...raw,
+        stats: { ...base.stats, ...(raw.stats || {}) }
+      };
+
+      // 相容舊版欄位名稱（確保舊 JSON 或舊快取 100% 無縫銜接）
+      if (raw.quizResults && !raw.quizSubmissions) {
+        merged.quizSubmissions = raw.quizResults;
+      }
+      if (raw.galleryProgress && !raw.galleryUnlocked) {
+        merged.galleryUnlocked = raw.galleryProgress;
+      }
+      if (raw.lastEggDate && !raw.dailyEasterEggDate) {
+        merged.dailyEasterEggDate = raw.lastEggDate;
+      }
+      if (raw.balanceBonusDates && !raw.dailyRestBonusDates) {
+        merged.dailyRestBonusDates = raw.balanceBonusDates;
+      }
+      if (typeof raw.totalAvatarClicks !== 'number' && raw.stats && typeof raw.stats.pokes === 'number') {
+        merged.totalAvatarClicks = raw.stats.pokes;
+      }
+
+      // checkInDates 相容舊版 stats.loginDays 與 lastLoginDate
+      const dateSet = new Set(Array.isArray(merged.checkInDates) ? merged.checkInDates : []);
+      if (raw.stats && Array.isArray(raw.stats.loginDays)) {
+        raw.stats.loginDays.forEach(d => { if (d) dateSet.add(d); });
+      }
+      if (raw.lastLoginDate) dateSet.add(raw.lastLoginDate);
+      merged.checkInDates = Array.from(dateSet).sort();
+
+      // unlockedAchievements 相容物件格式與陣列格式
+      if (raw.unlockedAchievements && !Array.isArray(raw.unlockedAchievements) && typeof raw.unlockedAchievements === 'object') {
+        merged.unlockedDetails = { ...merged.unlockedDetails, ...raw.unlockedAchievements };
+        merged.unlockedAchievements = Object.keys(raw.unlockedAchievements).map(Number).filter(n => !isNaN(n));
+      } else if (Array.isArray(merged.unlockedAchievements)) {
+        merged.unlockedAchievements = Array.from(new Set(merged.unlockedAchievements.map(Number).filter(n => !isNaN(n))));
+      } else {
+        merged.unlockedAchievements = [];
+      }
+
+      // 補齊 unlockedDetails（避免僅有陣列時圖鑑缺字）
+      merged.unlockedAchievements.forEach(aid => {
+        if (!merged.unlockedDetails[aid]) {
+          const ach = ACHIEVEMENTS.find(a => a.id === aid);
+          if (ach) {
+            const ch = getCharacterById(ach.charId);
+            const pool = ach.category === 'study' ? ch.lines.milestone : ch.lines.daily;
+            merged.unlockedDetails[aid] = {
+              unlockedAt: getTodayStr(),
+              charId: ch.id,
+              quote: pool[ach.id % pool.length]
+            };
+          }
+        }
+      });
+
+      // claimedHelpIds 相容舊版 helpRequests[qId].claimed
+      const claimedSet = new Set(Array.isArray(merged.claimedHelpIds) ? merged.claimedHelpIds : []);
+      Object.values(merged.helpRequests || {}).forEach(h => {
+        if (h && h.claimed && h.qId) claimedSet.add(h.qId);
+      });
+      merged.claimedHelpIds = Array.from(claimedSet);
+
+      if (!Array.isArray(merged.schedules)) merged.schedules = [];
+      if (!Array.isArray(merged.dailyRestBonusDates)) merged.dailyRestBonusDates = [];
+      if (!merged.quizSubmissions || typeof merged.quizSubmissions !== 'object') merged.quizSubmissions = {};
+      if (!merged.helpRequests || typeof merged.helpRequests !== 'object') merged.helpRequests = {};
+      if (!merged.galleryUnlocked || typeof merged.galleryUnlocked !== 'object') merged.galleryUnlocked = {};
+      if (!merged.milestoneShown || typeof merged.milestoneShown !== 'object') merged.milestoneShown = {};
+
+      return merged;
+    }
+
+    function normalizeAdminMeta(raw) {
+      const base = createDefaultAdminMeta();
+      if (!raw || typeof raw !== 'object') return base;
+
+      const merged = { ...base, ...raw };
+      if (!Array.isArray(merged.quizzes) || merged.quizzes.length === 0) {
+        merged.quizzes = JSON.parse(JSON.stringify(DEFAULT_QUIZ_PACKS));
+      }
+      if (!Array.isArray(merged.galleryMeta) || merged.galleryMeta.length === 0) {
+        merged.galleryMeta = buildDefault10GalleryMeta();
+      }
+      if (!merged.resolvedHelpMap || typeof merged.resolvedHelpMap !== 'object') {
+        merged.resolvedHelpMap = {};
+      }
+      const resIdSet = new Set(Array.isArray(merged.resolvedHelpIds) ? merged.resolvedHelpIds : []);
+      Object.keys(merged.resolvedHelpMap).forEach(qId => {
+        if (merged.resolvedHelpMap[qId] && merged.resolvedHelpMap[qId].status === 'resolved') {
+          resIdSet.add(qId);
+        }
+      });
+      resIdSet.forEach(qId => {
+        if (!merged.resolvedHelpMap[qId]) {
+          merged.resolvedHelpMap[qId] = { status: 'resolved', adminNote: '' };
+        }
+      });
+      merged.resolvedHelpIds = Array.from(resIdSet);
+
+      if (!merged.rewardVoucher) merged.rewardVoucher = base.rewardVoucher;
+      return merged;
+    }
+
+    async function saveLocalCache() {
+      await idbSet('sisterState', sisterState);
+      await idbSet('adminMeta', adminMeta);
+      await idbSet('avatarCache', avatarCache);
+      await idbSet('galleryImgCache', galleryImgCache);
+    }
+
+    async function loadLocalCache() {
+      try {
+        await openIDB();
+        const s = await idbGet('sisterState');
+        const a = await idbGet('adminMeta');
+        const av = await idbGet('avatarCache');
+        const gi = await idbGet('galleryImgCache');
+        if (s) sisterState = normalizeSisterState(s);
+        if (a) adminMeta = normalizeAdminMeta(a);
+        if (av && typeof av === 'object') avatarCache = av;
+        if (gi && typeof gi === 'object') galleryImgCache = gi;
+      } catch (err) {
+        console.warn('讀取本機 IndexedDB 快取略過：', err);
+      }
+    }
+
+    /* 推送妹妹端狀態至 Firestore：pink_study_sync/sister_state */
+    function saveSisterState(immediate = false) {
+      sisterState.updatedAt = Date.now();
+      sisterState.updatedBy = CLIENT_ID;
+      saveLocalCache();
+
+      if (!firestoreDB) return;
+      clearTimeout(sisterPushTimer);
+      const pushFn = async () => {
+        try {
+          setCloudStatusBadge('syncing');
+          const cleanPayload = JSON.parse(JSON.stringify(sisterState));
+          await firestoreDB.collection(FIRESTORE_COLLECTION).doc('sister_state').set(cleanPayload);
+          setCloudStatusBadge('connected');
+        } catch (err) {
+          console.error('同步 sister_state 失敗：', err);
+          setCloudStatusBadge('offline');
+        }
+      };
+      if (immediate) pushFn();
+      else sisterPushTimer = setTimeout(pushFn, 350);
+    }
+
+    /* 推送姊姊端管理中繼資料至 Firestore：pink_study_sync/admin_meta */
+    function saveAdminMeta(immediate = false) {
+      adminMeta.updatedAt = Date.now();
+      adminMeta.updatedBy = CLIENT_ID;
+      saveLocalCache();
+
+      if (!firestoreDB) return;
+      clearTimeout(adminPushTimer);
+      const pushFn = async () => {
+        try {
+          setCloudStatusBadge('syncing');
+          const cleanPayload = JSON.parse(JSON.stringify(adminMeta));
+          await firestoreDB.collection(FIRESTORE_COLLECTION).doc('admin_meta').set(cleanPayload);
+          setCloudStatusBadge('connected');
+        } catch (err) {
+          console.error('同步 admin_meta 失敗：', err);
+          setCloudStatusBadge('offline');
+        }
+      };
+      if (immediate) pushFn();
+      else adminPushTimer = setTimeout(pushFn, 250);
+    }
+
+    /* 獨立寫入／刪除角色頭像文件：pink_study_sync/avatar_<charId> */
+    async function saveAvatarToCloud(charId, dataUrl) {
+      if (dataUrl) {
+        avatarCache[charId] = dataUrl;
+      } else {
+        delete avatarCache[charId];
+      }
+      await idbSet('avatarCache', avatarCache);
+
+      if (!firestoreDB) return;
+      try {
+        setCloudStatusBadge('syncing', '🔄 上傳頭像中...');
+        const ref = firestoreDB.collection(FIRESTORE_COLLECTION).doc(`avatar_${charId}`);
+        if (dataUrl) {
+          await ref.set({ dataUrl, updatedAt: Date.now(), updatedBy: CLIENT_ID });
+        } else {
+          await ref.delete();
+        }
+        setCloudStatusBadge('connected');
+      } catch (err) {
+        console.error('同步頭像失敗：', err);
+        setCloudStatusBadge('offline');
+        showToast('頭像已存本機，但雲端上傳暫時失敗 (´;ω;`)', 'error');
+      }
+    }
+
+    /* 獨立寫入／刪除藝廊圖片文件：pink_study_sync/gallery_img_<galleryId> */
+    async function saveGalleryImgToCloud(galleryId, dataUrl) {
+      if (dataUrl) {
+        galleryImgCache[galleryId] = dataUrl;
+      } else {
+        delete galleryImgCache[galleryId];
+      }
+      await idbSet('galleryImgCache', galleryImgCache);
+
+      if (!firestoreDB) return;
+      try {
+        setCloudStatusBadge('syncing', '🔄 上傳藝廊圖中...');
+        const ref = firestoreDB.collection(FIRESTORE_COLLECTION).doc(`gallery_img_${galleryId}`);
+        if (dataUrl) {
+          await ref.set({ dataUrl, updatedAt: Date.now(), updatedBy: CLIENT_ID });
+        } else {
+          await ref.delete();
+        }
+        setCloudStatusBadge('connected');
+      } catch (err) {
+        console.error('同步藝廊圖失敗：', err);
+        setCloudStatusBadge('offline');
+        showToast('圖片已存本機，但雲端上傳失敗（請檢查網路或規則）', 'error');
+      }
+    }
+
+    /* 啟動整個 pink_study_sync 集合的即時監聽（onSnapshot） */
+    function startCloudRealtimeListener() {
+      if (!firestoreDB) {
+        setCloudStatusBadge('offline');
+        return;
+      }
+      setCloudStatusBadge('syncing');
+
+      try {
+        firestoreDB.collection(FIRESTORE_COLLECTION).onSnapshot(
+          async (snapshot) => {
+            try {
+              let hasAdminDoc = false;
+              let hasSisterDoc = false;
+              let adminChanged = false;
+              let sisterChanged = false;
+              let mediaChanged = false;
+
+              if (!hasReceivedFirstSnapshot) {
+                // 首次連線：完整載入雲端現有文件
+                snapshot.forEach(doc => {
+                  const id = doc.id;
+                  const data = doc.data();
+                  if (id === 'admin_meta') {
+                    hasAdminDoc = true;
+                    adminMeta = normalizeAdminMeta(data);
+                    adminChanged = true;
+                  } else if (id === 'sister_state') {
+                    hasSisterDoc = true;
+                    sisterState = normalizeSisterState(data);
+                    sisterChanged = true;
+                  } else if (id.startsWith('avatar_') && data && data.dataUrl) {
+                    avatarCache[id.replace('avatar_', '')] = data.dataUrl;
+                    mediaChanged = true;
+                  } else if (id.startsWith('gallery_img_') && data && data.dataUrl) {
+                    galleryImgCache[id.replace('gallery_img_', '')] = data.dataUrl;
+                    mediaChanged = true;
+                  }
+                });
+
+                hasReceivedFirstSnapshot = true;
+
+                // 若雲端尚未初始化，將本機初始資料推送上雲端
+                if (!hasAdminDoc) {
+                  saveAdminMeta(true);
+                }
+                // 執行今日簽到判斷（不重複發代幣）
+                const didCheckin = recordVisitAndDailyCheckin();
+                if (!hasSisterDoc || didCheckin) {
+                  saveSisterState(true);
+                }
+              } else {
+                // 後續即時變更：僅處理來自另一端或新增/刪除的變動
+                snapshot.docChanges().forEach(change => {
+                  const id = change.doc.id;
+                  const data = change.doc.data();
+
+                  if (change.type === 'removed') {
+                    if (id.startsWith('avatar_')) {
+                      delete avatarCache[id.replace('avatar_', '')];
+                      mediaChanged = true;
+                    } else if (id.startsWith('gallery_img_')) {
+                      delete galleryImgCache[id.replace('gallery_img_', '')];
+                      mediaChanged = true;
+                    }
+                    return;
+                  }
+
+                  if (data && data.updatedBy === CLIENT_ID) return;
+
+                  if (id === 'admin_meta') {
+                    adminMeta = normalizeAdminMeta(data);
+                    adminChanged = true;
+                  } else if (id === 'sister_state') {
+                    sisterState = normalizeSisterState(data);
+                    sisterChanged = true;
+                  } else if (id.startsWith('avatar_') && data && data.dataUrl) {
+                    avatarCache[id.replace('avatar_', '')] = data.dataUrl;
+                    mediaChanged = true;
+                  } else if (id.startsWith('gallery_img_') && data && data.dataUrl) {
+                    galleryImgCache[id.replace('gallery_img_', '')] = data.dataUrl;
+                    mediaChanged = true;
+                  }
+                });
+              }
+
+              // 將姊姊已解決的錯題狀態同步反映到妹妹的求助顯示
+              syncResolvedHelpIntoSisterState();
+              await saveLocalCache();
+              setCloudStatusBadge('connected');
+
+              if (adminChanged || sisterChanged || mediaChanged) {
+                refreshUIAfterSync({ adminChanged, sisterChanged, mediaChanged });
+              }
+            } catch (innerErr) {
+              console.error('處理雲端快照時發生錯誤：', innerErr);
+            }
+          },
+          (error) => {
+            console.warn('Firestore 即時監聽錯誤，切換離線模式：', error);
+            setCloudStatusBadge('offline');
+          }
+        );
+      } catch (err) {
+        console.warn('無法啟動 onSnapshot：', err);
+        setCloudStatusBadge('offline');
+      }
+    }
+
+    function syncResolvedHelpIntoSisterState() {
+      const resolvedSet = new Set(adminMeta.resolvedHelpIds || []);
+      Object.keys(sisterState.helpRequests || {}).forEach(qId => {
+        const h = sisterState.helpRequests[qId];
+        if (!h) return;
+        const mapInfo = adminMeta.resolvedHelpMap[qId];
+        if (resolvedSet.has(qId) || (mapInfo && mapInfo.status === 'resolved')) {
+          h.status = 'resolved';
+          if (mapInfo && typeof mapInfo.adminNote === 'string') {
+            h.adminNote = mapInfo.adminNote;
+          }
+        } else if (h.status === 'resolved' && !resolvedSet.has(qId)) {
+          h.status = 'pending';
+        }
+      });
+    }
+
+    function refreshUIAfterSync({ adminChanged, sisterChanged, mediaChanged }) {
+      updateTopNav();
+
+      if (isAdminMode && isAdminUnlocked) {
+        if (currentAdminTab === 'quiz-maker' && adminChanged) renderAdminPublishedQuizzes();
+        if (currentAdminTab === 'help-board' && (sisterChanged || adminChanged)) renderAdminHelpBoard();
+        if (currentAdminTab === 'calendar-view' && sisterChanged) renderAdminCalendar();
+        if (currentAdminTab === 'avatars' && mediaChanged) renderAdminAvatars();
+        if (currentAdminTab === 'gallery-admin' && (adminChanged || mediaChanged)) renderAdminGallery();
+      } else {
+        if (mediaChanged || sisterChanged) renderDutyBoard();
+        if (sisterChanged && !editingScheduleId) renderCalendar();
+        if (adminChanged || sisterChanged) {
+          renderQuizPackList();
+          // 若目前在考題頁且該份考題已鎖定完成（非填寫中），安全重繪以即時顯示姊姊講解狀態
+          if (currentSisterTab === 'quiz' && activeQuizId && !isRevengeMode && sisterState.quizSubmissions[activeQuizId]) {
+            openQuizPack(activeQuizId);
+          }
+        }
+        if (currentSisterTab === 'toybox' && (sisterChanged || mediaChanged)) renderToybox();
+        if (currentSisterTab === 'gallery' && (adminChanged || sisterChanged || mediaChanged)) renderGallery();
+      }
+    }
+
+    window.addEventListener('online', () => {
+      if (firestoreDB) setCloudStatusBadge('connected');
+    });
+    window.addEventListener('offline', () => {
+      setCloudStatusBadge('offline');
+    });
+
+    /* =====================================================================
+       7. 每日簽到與啟動初始化
+       ===================================================================== */
+    function recordVisitAndDailyCheckin() {
+      const today = getTodayStr();
+      const now = new Date();
+      const hour = now.getHours();
+      const dow = now.getDay();
+
+      sisterState.stats.visits++;
+      if (hour < 8) sisterState.stats.earlyBird++;
+      else if (hour >= 12 && hour < 14) sisterState.stats.noonVisit++;
+      else if (hour >= 15 && hour < 17) sisterState.stats.afternoonVisit++;
+      else if (hour >= 20 && hour < 23) sisterState.stats.eveningVisit++;
+      else if (hour >= 0 && hour < 5) sisterState.stats.midnightVisit++;
+
+      if (dow === 0 || dow === 6) sisterState.stats.weekendVisit++;
+      else sisterState.stats.weekdayVisit++;
+
+      let changed = false;
+      if (!sisterState.checkInDates.includes(today)) {
+        sisterState.checkInDates.push(today);
+        sisterState.checkInDates.sort();
+        addTokens(1, '每日首次開啟網站簽到獎勵 ☀️');
+        changed = true;
+      }
+      checkAchievements();
+      return changed;
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await loadLocalCache();
+        initTimeDropdowns();
+        const today = getTodayStr();
+        document.getElementById('today-date-display').textContent = today;
+        document.getElementById('calendar-date-picker').value = today;
+
+        const fbOk = initFirebase();
+        if (!fbOk) {
+          recordVisitAndDailyCheckin();
+          await saveLocalCache();
+        }
+
+        updateTopNav();
+        renderDutyBoard();
+        renderCalendar();
+        renderQuizPackList();
+        switchSisterTab('dashboard');
+
+        if (fbOk) {
+          startCloudRealtimeListener();
+        }
+      } catch (err) {
+        console.error('初始化失敗：', err);
+      }
+    });
+
+    /* =====================================================================
+       8. 通用 UI 工具（Toast、Modal、頭像渲染、圖片壓縮）
+       ===================================================================== */
+    function showToast(msg, type = 'pink') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-500 text-white' : 'bg-white text-[#5A3E4B] border-2 border-[#FFB7C5]';
+      el.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+      el.innerHTML = `<span>${type === 'error' ? '⚠️' : '🌸'}</span><span>${escapeHTML(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function getCharacterById(id) {
+      return CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
+    }
+
+    function renderAvatarHTML(charId, sizeClass = 'w-14 h-14 text-2xl') {
+      const ch = getCharacterById(charId);
+      const customImg = avatarCache[charId];
+      if (customImg) {
+        return `<img src="${customImg}" alt="${ch.name}" class="w-full h-full object-cover rounded-full" />`;
+      }
+      return `<div class="w-full h-full rounded-full flex items-center justify-center ${sizeClass}" style="background-color: ${ch.bg}">${ch.emoji}</div>`;
+    }
+
+    function getGalleryImageDataUrl(meta) {
+      if (meta && galleryImgCache[meta.id]) return galleryImgCache[meta.id];
+      return generateDemoGalleryImage(meta ? meta.themeIndex : 0);
+    }
+
+    function addTokens(amount, reason = '') {
+      sisterState.tokens += amount;
+      sisterState.stats.totalTokensEarned += amount;
+      updateTopNav();
+      if (reason) showToast(`${reason}：+${amount} 🪙`, 'pink');
+    }
+
+    function updateTopNav() {
+      document.getElementById('nav-tokens').textContent = sisterState.tokens;
+      const gTok = document.getElementById('gallery-tokens-display');
+      if (gTok) gTok.textContent = sisterState.tokens;
+
+      const checkInCount = Math.max(1, (sisterState.checkInDates || []).length);
+      document.getElementById('nav-checkin-days').textContent = `已累計簽到 ${checkInCount} 天`;
+      const statCheckIn = document.getElementById('stat-checkin-days');
+      if (statCheckIn) statCheckIn.textContent = `已累計簽到 ${checkInCount} 天`;
+
+      const unlockedCount = sisterState.unlockedAchievements.length;
+      document.getElementById('nav-ach-count').textContent = `${unlockedCount} / 200`;
+
+      const claimedSet = new Set(sisterState.claimedHelpIds || []);
+      const claimable = Object.values(sisterState.helpRequests || {}).filter(
+        h => h && h.status === 'resolved' && !claimedSet.has(h.qId)
+      ).length;
+      const badge = document.getElementById('badge-explained-count');
+      if (claimable > 0) {
+        badge.textContent = claimable;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    /* 頭像壓縮：置中正方形裁切 200x200 px JPEG 品質 0.82（確保遠小於 100KB） */
+    function compressAvatarDataUrl(srcDataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 200;
+          canvas.height = 200;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 200, 200);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = reject;
+        img.src = srcDataUrl;
+      });
+    }
+
+    /* 藝廊原圖自適應壓縮：寬度 <= 1000 px 且強制 dataUrl.length < 700,000 bytes */
+    function compressGalleryDataUrlUnder700KB(srcDataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          let maxW = 1000;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+
+          let result = '';
+          let attempts = 0;
+          while (attempts < 6) {
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(100, w);
+            canvas.height = Math.max(100, h);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            let quality = 0.85;
+            while (quality >= 0.35) {
+              result = canvas.toDataURL('image/jpeg', quality);
+              if (result.length < 700000) {
+                resolve(result);
+                return;
+              }
+              quality -= 0.08;
+            }
+            w = Math.round(w * 0.82);
+            h = Math.round(h * 0.82);
+            attempts++;
+          }
+          resolve(result);
+        };
+        img.onerror = reject;
+        img.src = srcDataUrl;
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       9. 雙端切換、防暴雷密碼鎖 ＆ 嚴格隔離的使用說明
+       ===================================================================== */
+    function toggleRoleMode() {
+      if (!isAdminMode) {
+        document.getElementById('admin-password-input').value = '';
+        openModal('password-modal');
+        setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+      } else {
+        // 防暴雷安全機制：切回妹妹端立即重置密碼鎖並關閉說明視窗
+        isAdminMode = false;
+        isAdminUnlocked = false;
+        closeModal('help-modal');
+        applyRoleUI();
+        showToast('已切回妹妹端，姊姊後台密碼鎖已立刻重新上鎖 🔒');
+      }
+    }
+
+    function verifyAdminPassword() {
+      const val = document.getElementById('admin-password-input').value.trim();
+      if (val === '1234') {
+        isAdminUnlocked = true;
+        isAdminMode = true;
+        closeModal('password-modal');
+        applyRoleUI();
+        switchAdminTab('quiz-maker');
+        showToast('歡迎回到姊姊管理後台 🔑');
+      } else {
+        showToast('密碼不正確喔！預設密碼是 1234 (´･ω･`)', 'error');
+      }
+    }
+
+    function applyRoleUI() {
+      const sisterView = document.getElementById('sister-view');
+      const adminView = document.getElementById('big-sister-view');
+      const modeBadge = document.getElementById('mode-badge');
+      const switchIcon = document.getElementById('switch-mode-icon');
+      const switchText = document.getElementById('switch-mode-text');
+      const exportLabel = document.getElementById('export-label');
+      const importLabel = document.getElementById('import-label');
+
+      if (isAdminMode && isAdminUnlocked) {
+        sisterView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        modeBadge.textContent = '🔑 姊姊端';
+        modeBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-bold';
+        switchIcon.textContent = '🎀';
+        switchText.textContent = '切回妹妹端';
+        exportLabel.textContent = '匯出給妹妹的補給包';
+        importLabel.textContent = '匯入舊檔／搬家';
+      } else {
+        adminView.classList.add('hidden');
+        sisterView.classList.remove('hidden');
+        modeBadge.textContent = '🎀 妹妹端';
+        modeBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-bold';
+        switchIcon.textContent = '🔑';
+        switchText.textContent = '切換姊姊端';
+        exportLabel.textContent = '匯出進度回報';
+        importLabel.textContent = '匯入資料／搬家';
+        renderDutyBoard();
+        renderCalendar();
+        renderQuizPackList();
+        if (currentSisterTab === 'gallery') renderGallery();
+        if (currentSisterTab === 'toybox') renderToybox();
+      }
+    }
+
+    function openHelpModal() {
+      const tabsBar = document.getElementById('help-tabs-bar');
+      const sisterContent = document.getElementById('help-content-sister');
+      const adminContent = document.getElementById('help-content-admin');
+
+      if (isAdminMode && isAdminUnlocked) {
+        tabsBar.classList.remove('hidden');
+        switchHelpTab('admin');
+      } else {
+        // 妹妹端嚴格隔離：完全隱藏姊姊管理手冊分頁與內容
+        sisterState.stats.openedHelp++;
+        checkAchievements();
+        saveSisterState();
+        tabsBar.classList.add('hidden');
+        sisterContent.classList.remove('hidden');
+        adminContent.classList.add('hidden');
+      }
+      openModal('help-modal');
+    }
+
+    function switchHelpTab(tab) {
+      if (tab === 'admin' && !(isAdminMode && isAdminUnlocked)) return;
+      document.getElementById('help-content-sister').classList.toggle('hidden', tab !== 'sister');
+      document.getElementById('help-content-admin').classList.toggle('hidden', tab !== 'admin');
+      document.getElementById('help-tab-sister').className = tab === 'sister'
+        ? 'btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#F472B6] text-white'
+        : 'btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#FFF0F5] text-[#5A3E4B]';
+      document.getElementById('help-tab-admin').className = tab === 'admin'
+        ? 'btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#F472B6] text-white'
+        : 'btn-cute flex-1 py-2 rounded-xl text-sm font-black bg-[#FFF0F5] text-[#5A3E4B]';
+    }
+
+    /* =====================================================================
+       10. 妹妹端分頁切換
+       ===================================================================== */
+    function switchSisterTab(tab) {
+      currentSisterTab = tab;
+      ['dashboard', 'quiz', 'toybox', 'gallery'].forEach(t => {
+        document.getElementById(`sister-tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.className = t === tab
+          ? 'sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-black bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white shadow-sm flex items-center gap-1.5'
+          : 'sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold text-[#5A3E4B] hover:bg-[#FFF0F5] flex items-center gap-1.5';
+      });
+
+      if (tab === 'toybox') {
+        sisterState.stats.openedToybox++;
+        renderToybox();
+        checkAchievements();
+        saveSisterState();
+      } else if (tab === 'gallery') {
+        sisterState.stats.openedGallery++;
+        renderGallery();
+        checkAchievements();
+        saveSisterState();
+      } else if (tab === 'quiz') {
+        renderQuizPackList();
+      }
+    }
+
+    /* =====================================================================
+       11. 今日推角應援看板
+       ===================================================================== */
+    function renderDutyBoard(quoteType = 'daily') {
+      const ch = getCharacterById(sisterState.dutyCharId);
+      document.getElementById('duty-avatar').innerHTML = renderAvatarHTML(ch.id, 'text-5xl');
+      document.getElementById('duty-name').textContent = ch.name;
+      document.getElementById('duty-emoji-tag').textContent = ch.emoji;
+      document.getElementById('duty-role-tag').textContent = ch.tag;
+
+      const lines = ch.lines[quoteType] || ch.lines.daily;
+      document.getElementById('duty-quote').textContent = lines[Math.floor(Math.random() * lines.length)];
+      document.getElementById('duty-line-category').textContent = quoteType === 'study' ? '認真讀書應援' : '日常可愛應援';
+
+      const today = getTodayStr();
+      const eggBadge = document.getElementById('duty-egg-badge');
+      if (sisterState.dailyEasterEggDate === today) {
+        eggBadge.textContent = '✨ 今日彩蛋已領取';
+        eggBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold';
+      } else {
+        eggBadge.textContent = '🎁 戳頭像領彩蛋！';
+        eggBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-[#FFF0F5] border border-[#FFD1DC] text-[#D6336C] font-bold';
+      }
+    }
+
+    function pokeDutyCharacter() {
+      const avatarEl = document.getElementById('duty-avatar');
+      avatarEl.classList.remove('animate-boing');
+      void avatarEl.offsetWidth;
+      avatarEl.classList.add('animate-boing');
+
+      sisterState.totalAvatarClicks++;
+      const today = getTodayStr();
+      if (sisterState.dailyEasterEggDate !== today) {
+        sisterState.dailyEasterEggDate = today;
+        sisterState.stats.dailyEggs++;
+        addTokens(1, '🎉 觸發今日值日生隱藏彩蛋');
+      }
+
+      renderDutyBoard(sisterState.totalAvatarClicks % 2 === 0 ? 'study' : 'daily');
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function setDutyChar(charId, isRandom = false) {
+      sisterState.dutyCharId = charId;
+      if (!sisterState.stats.dutyCharsVisited.includes(charId)) {
+        sisterState.stats.dutyCharsVisited.push(charId);
+      }
+      if (isRandom) sisterState.stats.randomDuty++;
+      else sisterState.stats.manualDuty++;
+
+      renderDutyBoard('daily');
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function randomDutyCharacter() {
+      const others = CHARACTERS.filter(c => c.id !== sisterState.dutyCharId);
+      const pick = others[Math.floor(Math.random() * others.length)];
+      setDutyChar(pick.id, true);
+      showToast(`🎲 今日值日生切換為：${pick.name} ${pick.emoji}`);
+    }
+
+    function openCharPickerModal() {
+      const grid = document.getElementById('char-picker-grid');
+      grid.innerHTML = CHARACTERS.map(c => `
+        <button onclick="selectCharFromPicker('${c.id}')" class="btn-cute p-3 rounded-2xl border-2 ${c.id === sisterState.dutyCharId ? 'border-[#F472B6] bg-[#FFF0F5]' : 'border-[#FFE4EC] bg-white'} flex flex-col items-center text-center hover:border-[#FFB7C5]">
+          <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-[#FFD1DC] mb-2">${renderAvatarHTML(c.id, 'text-3xl')}</div>
+          <div class="text-xs font-black text-[#5A3E4B]">${c.name}</div>
+          <div class="text-[11px] text-[#8E6D7C] mt-0.5 line-clamp-1">${c.tag}</div>
+        </button>
+      `).join('');
+      openModal('char-picker-modal');
+    }
+
+    function selectCharFromPicker(charId) {
+      setDutyChar(charId, false);
+      closeModal('char-picker-modal');
+      const ch = getCharacterById(charId);
+      showToast(`💖 已指定 ${ch.name} ${ch.emoji} 擔任今日值日生！`);
+    }
+
+    /* =====================================================================
+       12. 時段型讀書行事曆（防呆下拉時間 + 專注番茄鐘）
+       ===================================================================== */
+    function initTimeDropdowns() {
+      const startSel = document.getElementById('sched-start');
+      startSel.innerHTML = '';
+      for (let m = 6 * 60; m < 24 * 60; m += 15) {
+        const hh = String(Math.floor(m / 60)).padStart(2, '0');
+        const mm = String(m % 60).padStart(2, '0');
+        const opt = document.createElement('option');
+        opt.value = `${hh}:${mm}`;
+        opt.textContent = `${hh}:${mm}`;
+        if (m === 19 * 60) opt.selected = true;
+        startSel.appendChild(opt);
+      }
+      syncEndTimeOptions();
+    }
+
+    function timeToMins(t) {
+      const [h, m] = String(t || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function syncEndTimeOptions(preferredEnd = null) {
+      const startVal = document.getElementById('sched-start').value;
+      const startMin = timeToMins(startVal);
+      const endSel = document.getElementById('sched-end');
+      endSel.innerHTML = '';
+      for (let m = startMin + 15; m <= 24 * 60; m += 15) {
+        const hh = String(Math.floor(m / 60)).padStart(2, '0');
+        const mm = String(m % 60).padStart(2, '0');
+        const val = `${hh}:${mm}`;
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        if (preferredEnd ? val === preferredEnd : m === startMin + 60) opt.selected = true;
+        endSel.appendChild(opt);
+      }
+    }
+
+    function shiftCalendarDate(delta) {
+      const picker = document.getElementById('calendar-date-picker');
+      const d = new Date(picker.value || getTodayStr());
+      d.setDate(d.getDate() + delta);
+      picker.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      sisterState.stats.dateSwitched++;
+      renderCalendar();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function saveScheduleItem() {
+      const date = document.getElementById('calendar-date-picker').value || getTodayStr();
+      const type = document.getElementById('sched-type').value;
+      const start = document.getElementById('sched-start').value;
+      const end = document.getElementById('sched-end').value;
+      const title = document.getElementById('sched-title').value.trim();
+
+      if (!title) {
+        showToast('請輸入行程內容喔！(｡•́︿•̀｡)', 'error');
+        return;
+      }
+      if (timeToMins(end) <= timeToMins(start)) {
+        showToast('結束時間必須晚於開始時間喔！', 'error');
+        return;
+      }
+
+      if (editingScheduleId) {
+        const item = sisterState.schedules.find(s => s.id === editingScheduleId);
+        if (item) {
+          item.type = type;
+          item.start = start;
+          item.end = end;
+          item.title = title;
+          sisterState.stats.schedEdited++;
+        }
+        cancelEditSchedule();
+        showToast('行程已更新完成 ✏️');
+      } else {
+        sisterState.schedules.push({
+          id: 'sch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date, type, start, end, title, completed: false
+        });
+        sisterState.stats.schedAdded++;
+        if (type === 'rest') sisterState.stats.restAdded++;
+
+        const dayCount = sisterState.schedules.filter(s => s.date === date).length;
+        if (dayCount > sisterState.stats.maxDailySched) sisterState.stats.maxDailySched = dayCount;
+
+        document.getElementById('sched-title').value = '';
+        showToast(type === 'study' ? '📚 已加入讀書時段，一起加油！' : '☕ 已加入休息時段，懂得勞逸結合最棒了！');
+      }
+
+      renderCalendar();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function startEditSchedule(id) {
+      const item = sisterState.schedules.find(s => s.id === id);
+      if (!item) return;
+      editingScheduleId = id;
+      document.getElementById('sched-type').value = item.type;
+      document.getElementById('sched-start').value = item.start;
+      syncEndTimeOptions(item.end);
+      document.getElementById('sched-title').value = item.title;
+      document.getElementById('schedule-form-title').textContent = '✏️ 編輯行程中...';
+      document.getElementById('btn-save-sched').textContent = '💾 儲存修改';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+    }
+
+    function cancelEditSchedule() {
+      editingScheduleId = null;
+      document.getElementById('sched-title').value = '';
+      document.getElementById('schedule-form-title').textContent = '➕ 新增今日行程';
+      document.getElementById('btn-save-sched').textContent = '✨ 加入行程';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    function deleteScheduleItem(id) {
+      sisterState.schedules = sisterState.schedules.filter(s => s.id !== id);
+      sisterState.stats.schedDeleted++;
+      renderCalendar();
+      checkAchievements();
+      saveSisterState();
+      showToast('已刪除該筆行程 🗑️');
+    }
+
+    function toggleScheduleComplete(id, fromPomodoro = false) {
+      const item = sisterState.schedules.find(s => s.id === id);
+      if (!item) return;
+      if (item.completed) {
+        item.completed = false;
+        renderCalendar();
+        saveSisterState();
+        return;
+      }
+
+      item.completed = true;
+      const hour = new Date().getHours();
+      if (hour < 10) sisterState.stats.morningTaskDone++;
+      if (hour >= 21) sisterState.stats.nightTaskDone++;
+
+      if (item.type === 'study') {
+        sisterState.stats.studyCompleted++;
+        addTokens(1, `完成「${item.title}」讀書時段 📚`);
+      } else {
+        sisterState.stats.restCompleted++;
+        if (!sisterState.dailyRestBonusDates.includes(item.date)) {
+          sisterState.dailyRestBonusDates.push(item.date);
+          sisterState.stats.balanceBonuses++;
+          addTokens(1, '☕ 勞逸結合獎勵幣！好好休息真棒');
+        } else {
+          showToast('☕ 休息完成！充飽電再出發喔 ٩(ˊᗜˋ*)و');
+        }
+      }
+
+      if (fromPomodoro) {
+        const ch = getCharacterById(sisterState.dutyCharId);
+        const quote = ch.lines.study[Math.floor(Math.random() * ch.lines.study.length)];
+        queueCelebration({
+          subtitle: '🍅 番茄鐘專注達標！',
+          title: `完成「${item.title}」✨`,
+          charId: ch.id,
+          quote,
+          rewardText: '🪙 獲得 +1 枚應援代幣！'
+        });
+      }
+
+      renderCalendar();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function renderCalendar() {
+      const date = document.getElementById('calendar-date-picker').value || getTodayStr();
+      const items = sisterState.schedules
+        .filter(s => s.date === date)
+        .sort((a, b) => timeToMins(a.start) - timeToMins(b.start));
+
+      const studyItems = items.filter(i => i.type === 'study');
+      const restItems = items.filter(i => i.type === 'rest');
+      document.getElementById('stat-today-study').textContent = `${studyItems.filter(i => i.completed).length} / ${studyItems.length}`;
+      document.getElementById('stat-today-rest').textContent = `${restItems.filter(i => i.completed).length} / ${restItems.length}`;
+      document.getElementById('stat-total-study').textContent = `${sisterState.stats.studyCompleted} 次`;
+      document.getElementById('stat-total-pomo').textContent = `${sisterState.stats.pomoCompleted} 次`;
+      document.getElementById('stat-total-correct').textContent = `${sisterState.stats.totalCorrect} 題`;
+
+      const listEl = document.getElementById('calendar-list');
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 bg-white/60 rounded-2xl border-2 border-dashed border-[#FFD1DC] text-[#8E6D7C]">
+            <div class="text-4xl mb-2">🌸</div>
+            <p class="font-bold text-sm">這天還沒有安排行程喔！快來規劃讀書與休息時段吧 ٩(ˊᗜˋ*)و</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const isStudy = item.type === 'study';
+        const tagClass = isStudy
+          ? 'bg-[#FFE4EC] text-[#D6336C] border-[#FFB7C5]'
+          : 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]';
+        const mins = Math.max(15, timeToMins(item.end) - timeToMins(item.start));
+        return `
+          <div class="p-3.5 rounded-2xl border-2 ${item.completed ? 'bg-[#FFF0F5]/60 border-[#FFE4EC] opacity-80' : 'bg-white border-[#FFD1DC]'} flex flex-wrap items-center justify-between gap-3 transition-all">
+            <div class="flex items-center gap-3">
+              <button onclick="toggleScheduleComplete('${item.id}')" class="btn-cute w-7 h-7 rounded-full border-2 flex items-center justify-center text-sm font-black ${item.completed ? 'bg-[#F472B6] border-[#F472B6] text-white' : 'border-[#FFB7C5] bg-white text-transparent hover:border-[#F472B6]'}">
+                ✓
+              </button>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-black px-2.5 py-0.5 rounded-full border ${tagClass}">${isStudy ? '📚 讀書／任務' : '☕ 休息／放鬆'}</span>
+                  <span class="text-xs font-black text-[#8E6D7C] font-mono">${item.start} ～ ${item.end} (${mins}分)</span>
+                </div>
+                <div class="text-sm font-bold mt-1 ${item.completed ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(item.title)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${isStudy && !item.completed ? `
+                <button onclick="openPomodoro('${item.id}', '${escapeHTML(item.title)}', ${mins})" class="btn-cute px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F472B6] text-white text-xs font-black shadow-sm">
+                  🍅 番茄鐘
+                </button>
+              ` : ''}
+              <button onclick="startEditSchedule('${item.id}')" class="btn-cute px-2.5 py-1.5 rounded-xl bg-[#FFF0F5] text-[#5A3E4B] text-xs font-bold hover:bg-[#FFE4EC]">✏️</button>
+              <button onclick="deleteScheduleItem('${item.id}')" class="btn-cute px-2.5 py-1.5 rounded-xl bg-[#FFF0F5] text-rose-500 text-xs font-bold hover:bg-rose-100">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 專注番茄鐘邏輯 ---
+    function openPomodoro(schedId, title, mins) {
+      pomoTargetSchedId = schedId;
+      const defaultMin = Math.min(Math.max(mins || 25, 5), 60);
+      document.getElementById('pomo-task-title').textContent = `📚 ${title}`;
+      document.getElementById('pomo-custom-min').value = defaultMin;
+      pomoSecondsLeft = defaultMin * 60;
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      updatePomoDisplay();
+      document.getElementById('pomo-start-btn').textContent = '▶ 開始專注';
+      openModal('pomodoro-modal');
+    }
+
+    function updatePomoDisplay() {
+      const m = String(Math.floor(pomoSecondsLeft / 60)).padStart(2, '0');
+      const s = String(pomoSecondsLeft % 60).padStart(2, '0');
+      document.getElementById('pomo-timer-display').textContent = `${m}:${s}`;
+    }
+
+    function applyPomoCustomMin() {
+      const val = Math.max(1, Math.min(180, parseInt(document.getElementById('pomo-custom-min').value) || 25));
+      pomoSecondsLeft = val * 60;
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      document.getElementById('pomo-start-btn').textContent = '▶ 開始專注';
+      updatePomoDisplay();
+    }
+
+    function togglePomodoro() {
+      if (pomoRunning) {
+        pomoRunning = false;
+        clearInterval(pomoInterval);
+        document.getElementById('pomo-start-btn').textContent = '▶ 繼續專注';
+      } else {
+        pomoRunning = true;
+        sisterState.stats.pomoStarted++;
+        checkAchievements();
+        saveSisterState();
+        document.getElementById('pomo-start-btn').textContent = '⏸ 暫停計時';
+        pomoInterval = setInterval(() => {
+          pomoSecondsLeft--;
+          updatePomoDisplay();
+          if (pomoSecondsLeft <= 0) {
+            completePomodoroNow();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetPomodoro() {
+      applyPomoCustomMin();
+    }
+
+    function closePomodoroModal() {
+      clearInterval(pomoInterval);
+      pomoRunning = false;
+      closeModal('pomodoro-modal');
+    }
+
+    function completePomodoroNow() {
+      clearInterval(pomoInterval);
+      pomoRunning = false;
+      closeModal('pomodoro-modal');
+      sisterState.stats.pomoCompleted++;
+      if (pomoTargetSchedId) {
+        toggleScheduleComplete(pomoTargetSchedId, true);
+      }
+    }
+
+    /* =====================================================================
+       13. 考題練習區 ＆「🆘 姊姊幫幫我」＆「🔥 錯題大復仇」
+           （一般考題送出後永久鎖定為檢視模式，嚴格防止重複洗成就）
+       ===================================================================== */
+    function renderQuizPackList() {
+      const list = document.getElementById('quiz-pack-list');
+      list.innerHTML = adminMeta.quizzes.map(q => {
+        const res = sisterState.quizSubmissions[q.id];
+        const isActive = activeQuizId === q.id && !isRevengeMode;
+        return `
+          <button onclick="openQuizPack('${q.id}')" class="btn-cute w-full text-left p-3.5 rounded-2xl border-2 ${isActive ? 'border-[#F472B6] bg-[#FFF0F5]' : 'border-[#FFE4EC] bg-white hover:border-[#FFB7C5]'}">
+            <div class="font-black text-sm text-[#5A3E4B]">${escapeHTML(q.title)}</div>
+            <div class="flex items-center justify-between mt-1.5 text-xs text-[#8E6D7C]">
+              <span>共 ${q.questions.length} 題</span>
+              ${res ? `<span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold">✅ 已完成：${res.score}/${res.total}（檢視）</span>` : '<span class="text-[#F472B6] font-bold">尚未作答 ✨</span>'}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('revenge-count-badge').textContent = `${Object.keys(sisterState.helpRequests).length} 題`;
+    }
+
+    function openQuizPack(quizId) {
+      isRevengeMode = false;
+      activeQuizId = quizId;
+      renderQuizPackList();
+      const pack = adminMeta.quizzes.find(q => q.id === quizId);
+      if (!pack) return;
+      const savedSubmission = sisterState.quizSubmissions[quizId] || null;
+      renderQuizQuestions(pack.title, pack.questions, false, savedSubmission);
+    }
+
+    function startRevengeMode() {
+      const helpList = Object.values(sisterState.helpRequests);
+      if (helpList.length === 0) {
+        showToast('目前還沒有求救過的錯題喔！寫題目遇到不懂可以按「🆘 姊姊幫幫我」');
+        return;
+      }
+      isRevengeMode = true;
+      activeQuizId = 'revenge';
+      renderQuizPackList();
+      const qs = helpList.map(h => ({
+        id: h.qId,
+        question: h.question,
+        options: h.options,
+        answer: h.answer,
+        explanation: h.explanation
+      }));
+      renderQuizQuestions('🔥 錯題大復仇專區（曾求救過的題目）', qs, true, null);
+    }
+
+    function renderQuizQuestions(title, questions, revenge, savedResult = null) {
+      const ws = document.getElementById('quiz-workspace');
+      const labels = ['A', 'B', 'C', 'D'];
+      const isLocked = !revenge && !!savedResult;
+      const savedAnswers = (isLocked && savedResult.answers) ? savedResult.answers : {};
+      const lockedTotal = isLocked ? (savedResult.total || questions.length) : questions.length;
+      const lockedPct = isLocked && lockedTotal > 0 ? Math.round((savedResult.score / lockedTotal) * 100) : 0;
+      const claimedSet = new Set(sisterState.claimedHelpIds || []);
+
+      ws.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b-2 border-[#FFE4EC]">
+          <h3 class="text-xl font-black text-[#5A3E4B]">${escapeHTML(title)}</h3>
+          <div class="flex items-center gap-2">
+            ${isLocked ? `<span class="text-xs font-black px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D]">🔒 已交卷（僅供檢視）</span>` : ''}
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#FFF0F5] text-[#D6336C]">共 ${questions.length} 題</span>
+          </div>
+        </div>
+        <div id="quiz-questions-container" class="space-y-5">
+          ${questions.map((q, idx) => {
+            const help = sisterState.helpRequests[q.id];
+            const isResolved = help && help.status === 'resolved';
+            const isClaimed = claimedSet.has(q.id);
+            const hasSavedChoice = isLocked && Object.prototype.hasOwnProperty.call(savedAnswers, q.id);
+            const chosenVal = hasSavedChoice ? savedAnswers[q.id] : null;
+            const isRight = hasSavedChoice && chosenVal === q.answer;
+
+            let reviewExpHTML = '';
+            if (isLocked) {
+              const statusLine = hasSavedChoice
+                ? (isRight
+                  ? '<div class="font-black text-[#15803D]">⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و</div>'
+                  : `<div class="font-black text-rose-500">❌ 答錯囉～你的作答：${chosenVal >= 0 && labels[chosenVal] ? `(${labels[chosenVal]})` : '未作答'}｜正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}</div>`)
+                : `<div class="font-black text-[#D6336C]">📌 正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}</div>`;
+              reviewExpHTML = `
+                ${statusLine}
+                <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
+              `;
+            }
+
+            return `
+              <div class="p-4 rounded-2xl bg-[#FFFAFC] border-2 border-[#FFE4EC]" data-qid="${q.id}">
+                <div class="font-bold text-sm text-[#5A3E4B] leading-relaxed mb-3">
+                  <span class="inline-block px-2 py-0.5 rounded-lg bg-[#FFE4EC] text-[#D6336C] font-black mr-1.5">Q${idx + 1}</span>
+                  ${escapeHTML(q.question)}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                  ${q.options.map((opt, oi) => {
+                    let optStyle = 'bg-white border-[#FFE4EC] hover:border-[#FFB7C5] cursor-pointer';
+                    if (isLocked) {
+                      if (oi === q.answer) optStyle = 'bg-[#F0FDF4] border-[#86EFAC] cursor-default';
+                      else if (hasSavedChoice && chosenVal === oi) optStyle = 'bg-rose-50 border-rose-300 cursor-default';
+                      else optStyle = 'bg-white/70 border-[#FFE4EC] opacity-80 cursor-default';
+                    }
+                    const checkedAttr = (hasSavedChoice && chosenVal === oi) ? 'checked' : '';
+                    const disabledAttr = isLocked ? 'disabled' : '';
+                    return `
+                      <label class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm ${optStyle}">
+                        <input type="radio" name="ans-${q.id}" value="${oi}" ${checkedAttr} ${disabledAttr} class="accent-[#F472B6] w-4 h-4" />
+                        <span class="font-black text-[#D6336C]">(${labels[oi]})</span>
+                        <span class="text-[#5A3E4B]">${escapeHTML(opt)}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- 詳解區（已交卷考題直接顯示檢視） -->
+                <div id="exp-${q.id}" class="${isLocked ? '' : 'hidden'} mt-3 p-3 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs space-y-1">${reviewExpHTML}</div>
+
+                <!-- 姊姊幫幫我互動列（檢視模式下仍可正常求助與領獎） -->
+                <div class="mt-3 pt-3 border-t border-[#FFE4EC] flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleHelpRequest('${q.id}')" class="btn-cute px-3 py-1.5 rounded-xl text-xs font-black ${help ? 'bg-rose-500 text-white' : 'bg-[#FFF0F5] border border-[#FFB7C5] text-[#D6336C]'}">
+                      ${help ? '🆘 已向姊姊求救' : '🆘 姊姊幫幫我（這題不懂）'}
+                    </button>
+                    ${isResolved && !isClaimed ? `
+                      <button onclick="claimHelpUnderstood('${q.id}')" class="btn-cute px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#34D399] text-white text-xs font-black shadow animate-bounce">
+                        ✨ 我搞懂了！（領取 +2 🪙）
+                      </button>
+                    ` : ''}
+                    ${isResolved && isClaimed ? `<span class="text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-2.5 py-1 rounded-full">✅ 已搞懂並領獎！</span>` : ''}
+                  </div>
+                  ${help ? `
+                    <div class="w-full mt-2 flex gap-2">
+                      <input type="text" value="${escapeHTML(help.note || '')}" onchange="updateHelpNote('${q.id}', this.value)" placeholder="備註：卡在哪裡呢？（會自動同步給姊姊看喔）" class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-xs" />
+                    </div>
+                    ${help.adminNote ? `<div class="w-full mt-1 p-2 rounded-xl bg-[#DCFCE7] text-[#15803D] text-xs font-bold">💌 姊姊講解小筆記：${escapeHTML(help.adminNote)}</div>` : ''}
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div id="quiz-score-banner" class="text-base font-black text-[#D6336C]">
+            ${isLocked ? `🎉 最終得分：${savedResult.score} / ${lockedTotal}（${lockedPct} 分）` : ''}
+          </div>
+          ${isLocked
+            ? `<span class="px-5 py-2.5 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-[#8E6D7C] font-black text-sm select-none">🔒 此考題已完成，僅供檢視複習</span>`
+            : `<button id="btn-submit-quiz" onclick="submitQuiz(${revenge})" class="btn-cute px-7 py-3 rounded-2xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-md">✨ 交卷即時批改！</button>`
+          }
+        </div>
+      `;
+    }
+
+    function findQuestionAnywhere(qId) {
+      for (const pack of adminMeta.quizzes) {
+        const found = pack.questions.find(q => q.id === qId);
+        if (found) return { q: found, pack };
+      }
+      if (sisterState.helpRequests[qId]) {
+        const h = sisterState.helpRequests[qId];
+        return {
+          q: { id: h.qId, question: h.question, options: h.options, answer: h.answer, explanation: h.explanation },
+          pack: { id: h.quizId, title: h.quizTitle }
+        };
+      }
+      return null;
+    }
+
+    function toggleHelpRequest(qId) {
+      if (sisterState.helpRequests[qId]) {
+        delete sisterState.helpRequests[qId];
+        showToast('已取消該題的求助標記');
+      } else {
+        const found = findQuestionAnywhere(qId);
+        if (!found) return;
+        const resolvedInfo = adminMeta.resolvedHelpMap[qId];
+        const isRes = (adminMeta.resolvedHelpIds || []).includes(qId) || (resolvedInfo && resolvedInfo.status === 'resolved');
+        sisterState.helpRequests[qId] = {
+          qId,
+          quizId: found.pack.id,
+          quizTitle: found.pack.title,
+          question: found.q.question,
+          options: found.q.options,
+          answer: found.q.answer,
+          explanation: found.q.explanation,
+          note: '',
+          status: isRes ? 'resolved' : 'pending',
+          adminNote: resolvedInfo ? (resolvedInfo.adminNote || '') : ''
+        };
+        sisterState.stats.helpRequested++;
+        showToast('🆘 已向姊姊發送求救！雲端同步後姊姊立刻看得到喔！');
+      }
+      if (isRevengeMode) startRevengeMode();
+      else openQuizPack(activeQuizId);
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function updateHelpNote(qId, note) {
+      if (sisterState.helpRequests[qId]) {
+        sisterState.helpRequests[qId].note = note;
+        saveSisterState();
+      }
+    }
+
+    function claimHelpUnderstood(qId) {
+      const h = sisterState.helpRequests[qId];
+      if (!h) return;
+      if (sisterState.claimedHelpIds.includes(qId)) return;
+
+      sisterState.claimedHelpIds.push(qId);
+      sisterState.stats.helpUnderstood++;
+      addTokens(2, '💡 徹底搞懂錯題！超棒的');
+      if (isRevengeMode) startRevengeMode();
+      else openQuizPack(activeQuizId);
+      updateTopNav();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function submitQuiz(revenge) {
+      // 嚴格防重複送出：已完成的一般考題絕不可送出第二次
+      if (!revenge && activeQuizId && sisterState.quizSubmissions[activeQuizId]) {
+        showToast('這份考題已經完成送出囉！目前僅供檢視複習喔 🌸');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-quiz');
+      if (submitBtn && submitBtn.disabled) return;
+
+      const questions = revenge
+        ? Object.values(sisterState.helpRequests).map(h => ({ id: h.qId, answer: h.answer, explanation: h.explanation, options: h.options }))
+        : (adminMeta.quizzes.find(q => q.id === activeQuizId)?.questions || []);
+
+      if (questions.length === 0) return;
+
+      const labels = ['A', 'B', 'C', 'D'];
+      let correct = 0;
+      const answers = {};
+
+      questions.forEach(q => {
+        const chosen = document.querySelector(`input[name="ans-${q.id}"]:checked`);
+        const val = chosen ? parseInt(chosen.value) : -1;
+        answers[q.id] = val;
+        const isRight = val === q.answer;
+        if (isRight) correct++;
+
+        const expEl = document.getElementById(`exp-${q.id}`);
+        expEl.classList.remove('hidden');
+        expEl.innerHTML = `
+          <div class="font-black ${isRight ? 'text-[#15803D]' : 'text-rose-500'}">
+            ${isRight ? '⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و' : `❌ 答錯囉～正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}`}
+          </div>
+          <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
+        `;
+      });
+
+      const scorePct = Math.round((correct / questions.length) * 100);
+      document.getElementById('quiz-score-banner').textContent = `🎉 本次得分：${correct} / ${questions.length}（${scorePct} 分）`;
+
+      sisterState.stats.quizzesSubmitted++;
+      sisterState.stats.totalCorrect += correct;
+      if (correct === questions.length) {
+        sisterState.stats.perfectQuizzes++;
+        if (revenge) sisterState.stats.revengeWins++;
+      }
+
+      const today = getTodayStr();
+      const todaySched = sisterState.schedules.filter(s => s.date === today);
+      if (todaySched.some(s => s.type === 'rest')) sisterState.stats.quizAfterRest++;
+      if (todaySched.some(s => s.type === 'study' && s.completed)) sisterState.stats.studyAndQuizSameDay++;
+
+      if (!revenge && activeQuizId) {
+        sisterState.quizSubmissions[activeQuizId] = {
+          score: correct,
+          total: questions.length,
+          answers,
+          submittedAt: today
+        };
+        renderQuizPackList();
+        // 立刻重繪為永久鎖定檢視模式
+        const pack = adminMeta.quizzes.find(q => q.id === activeQuizId);
+        if (pack) {
+          renderQuizQuestions(pack.title, pack.questions, false, sisterState.quizSubmissions[activeQuizId]);
+        }
+      } else if (revenge) {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.className = 'px-5 py-2.5 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-[#8E6D7C] font-black text-sm cursor-not-allowed';
+          submitBtn.textContent = '✅ 本次復仇已批改';
+        }
+        document.querySelectorAll('#quiz-questions-container input[type="radio"]').forEach(el => {
+          el.disabled = true;
+        });
+      }
+
+      showToast(`批改完成！答對 ${correct} / ${questions.length} 題 ✨`);
+      checkAchievements();
+      saveSisterState(true);
+    }
+
+    /* =====================================================================
+       14. 200 個成就系統 ＆『💕安妮的玩具箱💕』＆ 階段慶典
+       ===================================================================== */
+    function checkAchievements() {
+      let newlyUnlocked = [];
+      const unlockedSet = new Set(sisterState.unlockedAchievements);
+
+      for (const ach of ACHIEVEMENTS) {
+        if (ach.id === 200) continue;
+        if (!unlockedSet.has(ach.id)) {
+          try {
+            if (ach.check(sisterState)) {
+              unlockSingleAchievement(ach);
+              unlockedSet.add(ach.id);
+              newlyUnlocked.push(ach);
+            }
+          } catch (e) {}
+        }
+      }
+
+      const ach200 = ACHIEVEMENTS.find(a => a.id === 200);
+      if (ach200 && !unlockedSet.has(200) && ach200.check(sisterState)) {
+        unlockSingleAchievement(ach200);
+        newlyUnlocked.push(ach200);
+      }
+
+      const totalUnlocked = sisterState.unlockedAchievements.length;
+      [49, 99, 149].forEach(m => {
+        if (totalUnlocked >= m && !sisterState.milestoneShown[m]) {
+          sisterState.milestoneShown[m] = true;
+          addTokens(10, `🎉 達成第 ${m} 個成就中型慶典大禮`);
+          showMilestoneCelebration(m);
+        }
+      });
+      if (sisterState.unlockedAchievements.includes(200) && !sisterState.milestoneShown[200]) {
+        sisterState.milestoneShown[200] = true;
+        showMilestoneCelebration(200);
+      }
+
+      if (newlyUnlocked.length > 0) {
+        updateTopNav();
+        if (currentSisterTab === 'toybox') renderToybox();
+      }
+    }
+
+    function unlockSingleAchievement(ach) {
+      const ch = getCharacterById(ach.charId);
+      const pool = ach.category === 'study' ? ch.lines.milestone : ch.lines.daily;
+      const quote = pool[ach.id % pool.length];
+
+      if (!sisterState.unlockedAchievements.includes(ach.id)) {
+        sisterState.unlockedAchievements.push(ach.id);
+      }
+      sisterState.unlockedDetails[ach.id] = {
+        unlockedAt: getTodayStr(),
+        charId: ch.id,
+        quote
+      };
+
+      addTokens(1);
+      queueCelebration({
+        subtitle: `✨ 解鎖第 #${ach.id} 號成就 ✨`,
+        title: ach.title,
+        charId: ch.id,
+        quote,
+        rewardText: '🪙 獲得 +1 枚應援代幣！'
+      });
+    }
+
+    function queueCelebration(item) {
+      celebrationQueue.push(item);
+      if (!isCelebrationOpen) showNextCelebration();
+    }
+
+    function showNextCelebration() {
+      if (celebrationQueue.length === 0) {
+        isCelebrationOpen = false;
+        return;
+      }
+      isCelebrationOpen = true;
+      const item = celebrationQueue.shift();
+      const ch = getCharacterById(item.charId);
+
+      document.getElementById('celeb-subtitle').textContent = item.subtitle;
+      document.getElementById('celeb-avatar').innerHTML = renderAvatarHTML(ch.id, 'text-4xl');
+      document.getElementById('celeb-title').textContent = item.title;
+      document.getElementById('celeb-char-name').textContent = `${ch.name} ${ch.emoji} 的專屬祝賀`;
+      document.getElementById('celeb-quote').textContent = item.quote;
+      document.getElementById('celeb-reward-badge').textContent = item.rewardText;
+      openModal('celebration-modal');
+    }
+
+    function closeCelebrationModal() {
+      closeModal('celebration-modal');
+      setTimeout(() => showNextCelebration(), 180);
+    }
+
+    function showMilestoneCelebration(level) {
+      launchConfetti();
+      const scriptBox = document.getElementById('milestone-script-box');
+      const voucherBox = document.getElementById('milestone-voucher-box');
+      const script = MILESTONE_SCRIPTS[level] || MILESTONE_SCRIPTS[49];
+
+      if (level === 200) {
+        document.getElementById('milestone-badge').textContent = '👑🎊🎉';
+        document.getElementById('milestone-title').textContent = '終極成就大師 200 / 200 大型鼓勵慶典！';
+        document.getElementById('milestone-subtitle').textContent = '20 位推角全員出動，輪番為最棒的你獻上最高喝采！';
+        voucherBox.classList.remove('hidden');
+        document.getElementById('milestone-voucher-text').textContent = adminMeta.rewardVoucher;
+      } else {
+        document.getElementById('milestone-badge').textContent = '🎉✨🪙';
+        document.getElementById('milestone-title').textContent = `達成第 ${level} 個成就！中型獎勵慶典！`;
+        document.getElementById('milestone-subtitle').textContent = '多位推角聯合祝賀，並額外贈送 +10 枚藝廊代幣！';
+        voucherBox.classList.add('hidden');
+      }
+
+      scriptBox.innerHTML = script.map(line => {
+        const ch = getCharacterById(line.charId);
+        return `
+          <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-white border-2 border-[#FFE4EC]">
+            <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-[#FFB7C5] shrink-0">${renderAvatarHTML(ch.id, 'text-2xl')}</div>
+            <div>
+              <div class="text-xs font-black text-[#D6336C]">${ch.name} ${ch.emoji}</div>
+              <div class="text-sm text-[#5A3E4B] mt-0.5 leading-relaxed">${escapeHTML(line.text)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal('milestone-modal');
+    }
+
+    function previewMilestone(level) {
+      showMilestoneCelebration(level);
+    }
+
+    function launchConfetti() {
+      const colors = ['#FFB7C5', '#F472B6', '#FDE047', '#A7F3D0', '#C4B5FD', '#FB7185'];
+      for (let i = 0; i < 45; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.width = (8 + Math.random() * 8) + 'px';
+        el.style.height = (10 + Math.random() * 10) + 'px';
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.borderRadius = '3px';
+        el.style.animationDuration = (2 + Math.random() * 2.2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+    }
+
+    function setToyboxFilter(f) {
+      currentToyboxFilter = f;
+      sisterState.stats.toyboxFiltered++;
+      renderToybox();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function renderToybox() {
+      ['all', 'unlocked', 'locked', 'daily', 'study'].forEach(f => {
+        const btn = document.getElementById(`tb-filter-${f}`);
+        btn.className = f === currentToyboxFilter
+          ? 'tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-black bg-[#F472B6] text-white shadow-sm'
+          : 'tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFF0F5] text-[#5A3E4B] border border-[#FFD1DC]';
+      });
+
+      const unlockedSet = new Set(sisterState.unlockedAchievements);
+      const totalUnlocked = unlockedSet.size;
+      const pct = Math.round((totalUnlocked / 200) * 100);
+      document.getElementById('toybox-progress-text').textContent = `${totalUnlocked} / 200 (${pct}%)`;
+      document.getElementById('toybox-progress-bar').style.width = `${pct}%`;
+
+      const filtered = ACHIEVEMENTS.filter(a => {
+        const isUnl = unlockedSet.has(a.id);
+        if (currentToyboxFilter === 'unlocked') return isUnl;
+        if (currentToyboxFilter === 'locked') return !isUnl;
+        if (currentToyboxFilter === 'daily') return a.category === 'daily';
+        if (currentToyboxFilter === 'study') return a.category === 'study';
+        return true;
+      });
+
+      const grid = document.getElementById('toybox-grid');
+      grid.innerHTML = filtered.map(a => {
+        if (!unlockedSet.has(a.id)) {
+          return `
+            <div class="p-4 rounded-2xl bg-[#FFF0F5]/60 border-2 border-dashed border-[#FFD1DC] flex flex-col items-center text-center opacity-75">
+              <div class="w-14 h-14 rounded-full bg-[#FFE4EC] flex items-center justify-center text-2xl text-[#D6336C]/50 mb-2">❓</div>
+              <div class="text-[11px] font-bold text-[#8E6D7C]">#${String(a.id).padStart(3, '0')}</div>
+              <div class="text-sm font-black text-[#8E6D7C] mt-0.5">？？？神秘成就</div>
+              <div class="text-[11px] text-[#8E6D7C]/70 mt-1">繼續探索就會發現喔 ✨</div>
+            </div>
+          `;
+        }
+        const detail = sisterState.unlockedDetails[a.id] || {};
+        const ch = getCharacterById(detail.charId || a.charId);
+        const quote = detail.quote || ch.lines.daily[0];
+        return `
+          <div class="p-4 rounded-2xl bg-white border-2 border-[#FFB7C5] shadow-sm flex flex-col justify-between">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-[#FFD1DC] shrink-0">${renderAvatarHTML(ch.id, 'text-2xl')}</div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-black text-[#F472B6]">#${String(a.id).padStart(3, '0')} · ${ch.name} ${ch.emoji}</div>
+                <div class="text-sm font-black text-[#5A3E4B] leading-snug">${escapeHTML(a.title)}</div>
+              </div>
+            </div>
+            <p class="text-xs text-[#8E6D7C] bg-[#FFF0F5] p-2.5 rounded-xl leading-relaxed">${escapeHTML(quote)}</p>
+            <div class="text-[10px] text-right text-[#8E6D7C] mt-2">解鎖於 ${detail.unlockedAt || getTodayStr()}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       15. 『🖼️推角們的藝廊🖼️』（10 張照片嚴格防劇透 Canvas 逐格裁切）
+       ===================================================================== */
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      document.getElementById('gallery-tokens-display').textContent = sisterState.tokens;
+
+      if (!adminMeta.galleryMeta || adminMeta.galleryMeta.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-[#8E6D7C] font-bold">目前藝廊還沒有圖片喔！請姊姊從後台上傳吧 🌸</div>`;
+        return;
+      }
+
+      grid.innerHTML = adminMeta.galleryMeta.map(meta => {
+        const totalTiles = meta.gridSize * meta.gridSize;
+        const unlocked = sisterState.galleryUnlocked[meta.id] || [];
+        const isDone = unlocked.length >= totalTiles;
+        return `
+          <div class="p-4 rounded-3xl bg-white border-2 border-[#FFD1DC] shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-black text-[#5A3E4B] truncate">${escapeHTML(meta.title)}</h3>
+              <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${isDone ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFF0F5] text-[#D6336C]'}">
+                ${isDone ? '✨ 已完成' : `${unlocked.length} / ${totalTiles}`}
+              </span>
+            </div>
+            <div class="relative w-full aspect-square rounded-2xl overflow-hidden border-2 border-[#FFE4EC] bg-[#FFF0F5]">
+              <canvas id="gal-canvas-${meta.id}" class="w-full h-full block cursor-pointer no-peek-canvas" oncontextmenu="return false;"></canvas>
+            </div>
+            <div class="mt-3 text-center">
+              ${isDone
+                ? `<button onclick="openGalleryLightbox('${meta.id}')" class="btn-cute w-full py-2 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-xs font-black">🔍 點擊放大欣賞完整大圖</button>`
+                : `<p class="text-xs text-[#8E6D7C] font-bold">點擊任意粉嫩方塊，消耗 1 🪙 翻開！</p>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 逐張透過 Canvas 嚴格防劇透繪製（未解鎖格不輸出任何原圖像素）
+      adminMeta.galleryMeta.forEach(meta => drawGalleryCanvas(meta));
+    }
+
+    function drawGalleryCanvas(meta) {
+      const canvas = document.getElementById(`gal-canvas-${meta.id}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = 500;
+      canvas.width = size;
+      canvas.height = size;
+
+      const N = meta.gridSize || 4;
+      const cell = size / N;
+      const unlocked = sisterState.galleryUnlocked[meta.id] || [];
+      const dataUrl = getGalleryImageDataUrl(meta);
+
+      const img = new Image();
+      img.onload = () => {
+        const minSide = Math.min(img.width, img.height);
+        const sx0 = (img.width - minSide) / 2;
+        const sy0 = (img.height - minSide) / 2;
+        const sCell = minSide / N;
+
+        ctx.clearRect(0, 0, size, size);
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const idx = r * N + c;
+            if (unlocked.includes(idx)) {
+              ctx.drawImage(
+                img,
+                sx0 + c * sCell, sy0 + r * sCell, sCell, sCell,
+                c * cell, r * cell, cell, cell
+              );
+            } else {
+              // 粉嫩遮罩方塊＋鎖頭與編號（嚴格不輸出任何未解鎖像素）
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#FFD1DC' : '#FFE4EC';
+              ctx.fillRect(c * cell, r * cell, cell, cell);
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(c * cell, r * cell, cell, cell);
+
+              ctx.fillStyle = '#D6336C';
+              ctx.font = `bold ${Math.floor(cell * 0.28)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('🔒', c * cell + cell / 2, r * cell + cell * 0.42);
+              ctx.font = `bold ${Math.floor(cell * 0.18)}px "Quicksand", sans-serif`;
+              ctx.fillText(`#${idx + 1}`, c * cell + cell / 2, r * cell + cell * 0.72);
+            }
+          }
+        }
+      };
+      img.src = dataUrl;
+
+      // 綁定點擊翻牌事件
+      canvas.onclick = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * size;
+        const y = ((e.clientY - rect.top) / rect.height) * size;
+        const col = Math.floor(x / cell);
+        const row = Math.floor(y / cell);
+        const idx = row * N + col;
+        if (idx >= 0 && idx < N * N) {
+          handleUnlockGalleryTile(meta, idx);
+        }
+      };
+    }
+
+    function handleUnlockGalleryTile(meta, tileIdx) {
+      const totalTiles = meta.gridSize * meta.gridSize;
+      if (!sisterState.galleryUnlocked[meta.id]) sisterState.galleryUnlocked[meta.id] = [];
+      const unlocked = sisterState.galleryUnlocked[meta.id];
+
+      if (unlocked.length >= totalTiles) {
+        openGalleryLightbox(meta.id);
+        return;
+      }
+      if (unlocked.includes(tileIdx)) return;
+
+      if (sisterState.tokens < 1) {
+        showToast('應援代幣不足喔！快去完成讀書時段或戳戳值日生賺代幣吧 🪙', 'error');
+        return;
+      }
+
+      sisterState.tokens -= 1;
+      unlocked.push(tileIdx);
+      sisterState.stats.tilesUnlocked++;
+
+      if (unlocked.length === totalTiles) {
+        sisterState.stats.galleryCompleted++;
+        launchConfetti();
+        showToast(`🎉 恭喜完整解鎖「${meta.title}」！可以點擊放大欣賞囉！`);
+      } else {
+        showToast(`✨ 翻開成功！還剩 ${totalTiles - unlocked.length} 格就拼完囉！`);
+      }
+
+      updateTopNav();
+      renderGallery();
+      checkAchievements();
+      saveSisterState();
+    }
+
+    function openGalleryLightbox(imgId) {
+      const meta = adminMeta.galleryMeta.find(m => m.id === imgId);
+      if (!meta) return;
+      const totalTiles = meta.gridSize * meta.gridSize;
+      const unlocked = sisterState.galleryUnlocked[meta.id] || [];
+      if (unlocked.length < totalTiles) {
+        showToast('這張藝廊圖片還沒全部翻開喔！🔒', 'error');
+        return;
+      }
+      document.getElementById('lightbox-title').textContent = meta.title;
+      document.getElementById('lightbox-img').src = getGalleryImageDataUrl(meta);
+      sisterState.stats.lightboxViews++;
+      openModal('gallery-lightbox');
+      checkAchievements();
+      saveSisterState();
+    }
+
+    /* =====================================================================
+       16. 姊姊端管理後台（智慧出題器 / 錯題統計 / 行事曆 / 頭像 / 藝廊＆獎品券）
+       ===================================================================== */
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      ['quiz-maker', 'help-board', 'calendar-view', 'avatars', 'gallery-admin'].forEach(t => {
+        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`admin-tab-${t}`);
+        btn.className = t === tab
+          ? 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-[#F472B6] text-white shadow'
+          : 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-white text-[#5A3E4B] border border-[#FFD1DC]';
+      });
+
+      if (tab === 'quiz-maker') renderAdminPublishedQuizzes();
+      if (tab === 'help-board') renderAdminHelpBoard();
+      if (tab === 'calendar-view') renderAdminCalendar();
+      if (tab === 'avatars') renderAdminAvatars();
+      if (tab === 'gallery-admin') renderAdminGallery();
+    }
+
+    // --- A. 純文字智慧貼上出題器（同時支援 --- 分隔與免手動加 --- 自動拆題） ---
+    function fillQuizExample() {
+      document.getElementById('admin-quiz-title').value = '國二自然與英文綜合練習卷';
+      document.getElementById('admin-quiz-raw').value = `聲音在下列哪一種介質中傳播速度最快？
+(A) 空氣
+(B) 純水
+(C) 鋼鐵
+(D) 真空
+答案：C
+詳解：聲音在固體中傳播最快，液體次之，氣體最慢，真空中無法傳播。
+---
+She has lived in Taipei _____ 2020.
+(A) for
+(B) since
+(C) in
+(D) at
+答案：B
+詳解：現在完成式搭配「過去時間點（2020）」時，介系詞須使用 since。`;
+    }
+
+    function parseRawQuiz() {
+      const raw = document.getElementById('admin-quiz-raw').value.trim();
+      if (!raw) {
+        showToast('請先貼上題目純文字喔！', 'error');
+        return;
+      }
+
+      // 先依 --- 切段，再於每段內自動偵測「答案／詳解之後接著新題幹」做智慧二次拆題
+      const roughBlocks = raw.split(/\n?---+\n?/).map(b => b.trim()).filter(Boolean);
+      const parsed = [];
+      let globalIdx = 0;
+
+      roughBlocks.forEach(blk => {
+        const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+        let cur = null;
+
+        const flushCur = () => {
+          if (!cur) return;
+          if (cur.qText.length === 0 && cur.opts.every(o => !o)) return;
+          parsed.push({
+            id: 'q-' + Date.now() + '-' + (globalIdx++),
+            question: cur.qText.join(' ') || `第 ${parsed.length + 1} 題`,
+            options: cur.opts.map((o, i) => o || `選項 ${String.fromCharCode(65 + i)}`),
+            answer: cur.ans,
+            explanation: cur.expParts.join(' ') || '（無詳解）'
+          });
+          cur = null;
+        };
+
+        const startNew = () => {
+          cur = { qText: [], opts: ['', '', '', ''], ans: 0, expParts: [], seenAnsOrExp: false };
+        };
+
+        lines.forEach(line => {
+          const optMatch = line.match(/^\(?([A-Da-d])\)?[.\s、：:]+(.*)$/);
+          const ansMatch = line.match(/^(?:答案|正解|Ans)[：:\s]*\(?([A-Da-d])\)?/i);
+          const expMatch = line.match(/^(?:詳解|解析|說明)[：:\s]*(.*)$/);
+
+          if (!cur) startNew();
+
+          if (optMatch) {
+            if (cur.seenAnsOrExp) {
+              flushCur();
+              startNew();
+            }
+            const oi = optMatch[1].toUpperCase().charCodeAt(0) - 65;
+            cur.opts[oi] = optMatch[2].trim();
+          } else if (ansMatch) {
+            cur.ans = ansMatch[1].toUpperCase().charCodeAt(0) - 65;
+            cur.seenAnsOrExp = true;
+          } else if (expMatch) {
+            cur.expParts.push(expMatch[1].trim());
+            cur.seenAnsOrExp = true;
+          } else {
+            // 若前面已經讀完答案或詳解，遇到一般文字行即自動辨識為下一題的題幹
+            if (cur.seenAnsOrExp) {
+              flushCur();
+              startNew();
+            }
+            cur.qText.push(line);
+          }
+        });
+        flushCur();
+      });
+
+      if (parsed.length === 0) {
+        showToast('無法解析出題目，請檢查格式是否正確喔！', 'error');
+        return;
+      }
+
+      parsedQuizDraft = parsed;
+      renderParsedQuizPreview();
+      document.getElementById('btn-publish-quiz').classList.remove('hidden');
+      showToast(`已成功解析 ${parsed.length} 道題目！可於右側微調後發布 ✨`);
+    }
+
+    function renderParsedQuizPreview() {
+      const box = document.getElementById('admin-quiz-preview');
+      const labels = ['A', 'B', 'C', 'D'];
+      box.innerHTML = parsedQuizDraft.map((q, qi) => `
+        <div class="p-4 rounded-2xl bg-[#FFF0F5]/60 border-2 border-[#FFD1DC] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-[#D6336C]">第 ${qi + 1} 題</span>
+            <span class="text-xs font-bold text-[#8E6D7C]">點選選項按鈕可切換正確答案</span>
+          </div>
+          <input type="text" value="${escapeHTML(q.question)}" onchange="parsedQuizDraft[${qi}].question=this.value" class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-sm font-bold" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${q.options.map((opt, oi) => `
+              <div class="flex items-center gap-1.5">
+                <button onclick="parsedQuizDraft[${qi}].answer=${oi}; renderParsedQuizPreview();" class="btn-cute w-7 h-7 rounded-lg text-xs font-black shrink-0 ${q.answer === oi ? 'bg-[#10B981] text-white' : 'bg-white border border-[#FFD1DC] text-[#5A3E4B]'}">${labels[oi]}</button>
+                <input type="text" value="${escapeHTML(opt)}" onchange="parsedQuizDraft[${qi}].options[${oi}]=this.value" class="flex-1 px-2.5 py-1 rounded-lg bg-white border border-[#FFE4EC] text-xs" />
+              </div>
+            `).join('')}
+          </div>
+          <input type="text" value="${escapeHTML(q.explanation)}" onchange="parsedQuizDraft[${qi}].explanation=this.value" placeholder="詳解說明..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#FFE4EC] text-xs" />
+        </div>
+      `).join('');
+    }
+
+    function publishParsedQuiz() {
+      if (parsedQuizDraft.length === 0) return;
+      const title = document.getElementById('admin-quiz-title').value.trim() || `新測驗題組 (${getTodayStr()})`;
+      adminMeta.quizzes.unshift({
+        id: 'pack-' + Date.now(),
+        title,
+        createdAt: getTodayStr(),
+        questions: JSON.parse(JSON.stringify(parsedQuizDraft))
+      });
+      parsedQuizDraft = [];
+      document.getElementById('admin-quiz-title').value = '';
+      document.getElementById('admin-quiz-raw').value = '';
+      document.getElementById('admin-quiz-preview').innerHTML = '<p class="text-sm text-[#15803D] font-bold text-center py-12">🚀 題組已成功發布並即時同步至雲端！</p>';
+      document.getElementById('btn-publish-quiz').classList.add('hidden');
+      renderAdminPublishedQuizzes();
+      saveAdminMeta(true);
+      showToast('🚀 題組已發布並同步至雲端，妹妹馬上就看得到囉！');
+    }
+
+    function renderAdminPublishedQuizzes() {
+      const box = document.getElementById('admin-published-quizzes');
+      box.innerHTML = adminMeta.quizzes.map(q => `
+        <div class="p-2.5 rounded-xl bg-white border border-[#FFE4EC] flex items-center justify-between text-xs">
+          <div>
+            <div class="font-black text-[#5A3E4B]">${escapeHTML(q.title)}</div>
+            <div class="text-[#8E6D7C]">${q.questions.length} 題 · ${q.createdAt || ''}</div>
+          </div>
+          <button onclick="deleteAdminQuiz('${q.id}')" class="btn-cute px-2.5 py-1 rounded-lg bg-rose-50 text-rose-500 font-bold">刪除</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteAdminQuiz(id) {
+      adminMeta.quizzes = adminMeta.quizzes.filter(q => q.id !== id);
+      renderAdminPublishedQuizzes();
+      saveAdminMeta(true);
+      showToast('已刪除題組並同步至雲端 🗑️');
+    }
+
+    // --- B. 「🆘 姊姊幫幫我」錯題統計儀表板 ---
+    function setAdminHelpFilter(f) {
+      currentAdminHelpFilter = f;
+      renderAdminHelpBoard();
+    }
+
+    function renderAdminHelpBoard() {
+      ['all', 'pending', 'resolved'].forEach(f => {
+        const btn = document.getElementById(`ah-filter-${f}`);
+        if (!btn) return;
+        btn.className = f === currentAdminHelpFilter
+          ? 'admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-black bg-[#F472B6] text-white shadow-sm'
+          : 'admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]';
+      });
+
+      const list = Object.values(sisterState.helpRequests || {}).filter(h => {
+        if (!h) return false;
+        if (currentAdminHelpFilter === 'pending') return h.status !== 'resolved';
+        if (currentAdminHelpFilter === 'resolved') return h.status === 'resolved';
+        return true;
+      });
+
+      const box = document.getElementById('admin-help-list');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-center py-12 text-[#8E6D7C] font-bold">目前沒有符合條件的求助題目喔 🌸</div>`;
+        return;
+      }
+      const labels = ['A', 'B', 'C', 'D'];
+      box.innerHTML = list.map(h => `
+        <div class="p-4 rounded-2xl bg-white border-2 ${h.status === 'resolved' ? 'border-[#86EFAC]' : 'border-[#FFB7C5]'} space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${h.status === 'resolved' ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-rose-100 text-rose-600'}">
+              ${h.status === 'resolved' ? '✅ 已解決' : '⏳ 待講解'}
+            </span>
+            <span class="text-xs text-[#8E6D7C] font-bold">來自：${escapeHTML(h.quizTitle || '測驗題組')}</span>
+          </div>
+          <div class="text-sm font-black text-[#5A3E4B]">${escapeHTML(h.question)}</div>
+          <div class="text-xs text-[#5A3E4B] bg-[#FFF0F5] p-2.5 rounded-xl">
+            <b>正確答案：</b>(${labels[h.answer]}) ${escapeHTML((h.options && h.options[h.answer]) || '')}<br/>
+            <b>原題詳解：</b>${escapeHTML(h.explanation || '無詳解')}
+          </div>
+          <div class="text-xs font-bold text-[#D6336C]">💬 妹妹備註（卡在哪裡）：${escapeHTML(h.note || '（妹妹沒有填寫備註）')}</div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <input type="text" id="admin-note-${h.qId}" value="${escapeHTML(h.adminNote || '')}" placeholder="輸入給妹妹的講解小筆記..." class="flex-1 px-3 py-1.5 rounded-xl border border-[#FFD1DC] text-xs" />
+            <button onclick="toggleHelpResolved('${h.qId}')" class="btn-cute px-4 py-1.5 rounded-xl text-xs font-black ${h.status === 'resolved' ? 'bg-[#FFF0F5] text-[#5A3E4B]' : 'bg-[#10B981] text-white'}">
+              ${h.status === 'resolved' ? '改回待講解' : '✅ 標記已解決'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleHelpResolved(qId) {
+      const h = sisterState.helpRequests[qId];
+      if (!h) return;
+      const note = document.getElementById(`admin-note-${qId}`)?.value.trim() || '';
+      h.adminNote = note;
+      h.status = h.status === 'resolved' ? 'pending' : 'resolved';
+
+      if (h.status === 'resolved') {
+        if (!adminMeta.resolvedHelpIds.includes(qId)) adminMeta.resolvedHelpIds.push(qId);
+        adminMeta.resolvedHelpMap[qId] = { status: 'resolved', adminNote: note };
+      } else {
+        adminMeta.resolvedHelpIds = adminMeta.resolvedHelpIds.filter(id => id !== qId);
+        delete adminMeta.resolvedHelpMap[qId];
+      }
+
+      renderAdminHelpBoard();
+      updateTopNav();
+      saveAdminMeta(true);
+      saveSisterState(true);
+      showToast(h.status === 'resolved' ? '✅ 已標記為已解決並即時通知妹妹領獎！' : '已改回待講解狀態');
+    }
+
+    // --- C. 妹妹行事曆檢視區 ---
+    function renderAdminCalendar() {
+      const filterDate = document.getElementById('admin-cal-date').value;
+      const items = (sisterState.schedules || [])
+        .filter(s => !filterDate || s.date === filterDate)
+        .sort((a, b) => (b.date + a.start).localeCompare(a.date + b.start));
+
+      const total = items.length;
+      const done = items.filter(i => i.completed).length;
+      const rate = total ? Math.round((done / total) * 100) : 0;
+      const checkInDays = Math.max(1, (sisterState.checkInDates || []).length);
+
+      document.getElementById('admin-cal-summary').innerHTML = `
+        <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC] text-center">
+          <div class="text-xs font-bold text-[#8E6D7C]">總行程數</div>
+          <div class="text-2xl font-black text-[#5A3E4B]">${total} 筆</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#DCFCE7] border border-[#86EFAC] text-center">
+          <div class="text-xs font-bold text-[#15803D]">已完成筆數</div>
+          <div class="text-2xl font-black text-[#15803D]">${done} 筆</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FFE4EC] border border-[#FFB7C5] text-center">
+          <div class="text-xs font-bold text-[#D6336C]">整體完成率</div>
+          <div class="text-2xl font-black text-[#D6336C]">${rate}%</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] text-center">
+          <div class="text-xs font-bold text-[#B45309]">📅 累計簽到天數</div>
+          <div class="text-2xl font-black text-[#B45309]">${checkInDays} 天</div>
+        </div>
+      `;
+
+      const listEl = document.getElementById('admin-cal-list');
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-10 text-[#8E6D7C] font-bold">目前沒有行事曆紀錄喔 🌸</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map(i => `
+        <div class="p-3 rounded-xl bg-white border border-[#FFE4EC] flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="font-mono text-xs font-black text-[#8E6D7C]">${i.date} ${i.start}~${i.end}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-bold ${i.type === 'study' ? 'bg-[#FFE4EC] text-[#D6336C]' : 'bg-[#DCFCE7] text-[#15803D]'}">${i.type === 'study' ? '📚 讀書' : '☕ 休息'}</span>
+            <span class="font-bold text-[#5A3E4B]">${escapeHTML(i.title)}</span>
+          </div>
+          <span class="text-xs font-black ${i.completed ? 'text-[#15803D]' : 'text-[#8E6D7C]'}">${i.completed ? '✅ 已完成' : '⏳ 未完成'}</span>
+        </div>
+      `).join('');
+    }
+
+    // --- D. 角色頭像圖片管理（200×200 置中裁切並分筆存入 Firestore avatar_<charId>） ---
+    function renderAdminAvatars() {
+      const grid = document.getElementById('admin-avatar-grid');
+      grid.innerHTML = CHARACTERS.map(c => `
+        <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FFE4EC] flex flex-col items-center text-center"
+             ondragover="event.preventDefault(); this.classList.add('border-[#F472B6]')"
+             ondragleave="this.classList.remove('border-[#F472B6]')"
+             ondrop="handleAvatarDrop(event, '${c.id}')">
+          <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-[#FFB7C5] mb-2">${renderAvatarHTML(c.id, 'text-3xl')}</div>
+          <div class="text-xs font-black text-[#5A3E4B] mb-2">${c.name} ${c.emoji}</div>
+          <div class="flex gap-1.5 w-full">
+            <label class="btn-cute flex-1 cursor-pointer py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-[11px] font-bold text-[#D6336C]">
+              📤 上傳
+              <input type="file" accept="image/*" class="hidden" onchange="handleAvatarFile(event, '${c.id}')" />
+            </label>
+            ${avatarCache[c.id] ? `<button onclick="resetAvatar('${c.id}')" class="btn-cute px-2 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-[11px] font-bold">恢復</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function processAvatarImage(file, charId) {
+      try {
+        const rawUrl = await readFileAsDataUrl(file);
+        const compressed = await compressAvatarDataUrl(rawUrl);
+        await saveAvatarToCloud(charId, compressed);
+        renderAdminAvatars();
+        renderDutyBoard();
+        showToast(`✨ 已更新並同步 ${getCharacterById(charId).name} 的頭像（200×200）！`);
+      } catch (err) {
+        console.error('頭像處理失敗：', err);
+        showToast('圖片讀取失敗，請換一張圖片試試看 (´;ω;`)', 'error');
+      }
+    }
+
+    function handleAvatarFile(e, charId) {
+      const file = e.target.files[0];
+      if (file) processAvatarImage(file, charId);
+      e.target.value = '';
+    }
+
+    function handleAvatarDrop(e, charId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-[#F472B6]');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) processAvatarImage(file, charId);
+    }
+
+    async function resetAvatar(charId) {
+      await saveAvatarToCloud(charId, null);
+      renderAdminAvatars();
+      renderDutyBoard();
+      showToast('已恢復預設粉嫩底色＋Emoji 頭像');
+    }
+
+    // --- E. 藝廊原圖（10 張）＆ 終極獎品券管理（分筆壓縮 <700KB 存入 Firestore gallery_img_<id>） ---
+    function renderAdminGallery() {
+      document.getElementById('admin-reward-input').value = adminMeta.rewardVoucher || '';
+      const list = document.getElementById('admin-gallery-list');
+      list.innerHTML = adminMeta.galleryMeta.map((meta, idx) => `
+        <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FFE4EC] space-y-2">
+          <img src="${getGalleryImageDataUrl(meta)}" alt="${escapeHTML(meta.title)}" class="w-full h-44 object-cover rounded-xl border border-[#FFD1DC]" />
+          <input type="text" value="${escapeHTML(meta.title)}" onchange="adminMeta.galleryMeta[${idx}].title=this.value; saveAdminMeta(true);" class="w-full px-2.5 py-1.5 rounded-lg border border-[#FFD1DC] text-xs font-bold" />
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <select onchange="adminMeta.galleryMeta[${idx}].gridSize=parseInt(this.value); saveAdminMeta(true);" class="px-2 py-1 rounded-lg border border-[#FFD1DC] text-xs font-bold">
+              <option value="4" ${meta.gridSize === 4 ? 'selected' : ''}>4×4（16 格）</option>
+              <option value="5" ${meta.gridSize === 5 ? 'selected' : ''}>5×5（25 格）</option>
+            </select>
+            <div class="flex items-center gap-1.5">
+              <label class="btn-cute cursor-pointer px-2.5 py-1 rounded-lg bg-[#FFF0F5] border border-[#FFB7C5] text-[#D6336C] text-xs font-bold">
+                🔄 替換
+                <input type="file" accept="image/*" class="hidden" onchange="handleReplaceGalleryImg(event, ${idx})" />
+              </label>
+              <button onclick="deleteAdminGalleryImg('${meta.id}')" class="btn-cute px-2.5 py-1 rounded-lg bg-rose-50 text-rose-500 text-xs font-bold">🗑️ 刪除</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function handleReplaceGalleryImg(e, idx) {
+      const file = e.target.files[0];
+      const meta = adminMeta.galleryMeta[idx];
+      if (!file || !meta) return;
+      try {
+        showToast('🔄 正在壓縮並上傳圖片至雲端...');
+        const rawUrl = await readFileAsDataUrl(file);
+        const compressed = await compressGalleryDataUrlUnder700KB(rawUrl);
+        meta.hasCustomImage = true;
+        await saveGalleryImgToCloud(meta.id, compressed);
+        saveAdminMeta(true);
+        renderAdminGallery();
+        showToast(`✨ 已替換並同步「${meta.title}」的藝廊原圖！`);
+      } catch (err) {
+        console.error('替換藝廊圖失敗：', err);
+        showToast('圖片處理失敗，請換一張圖片試試 (´;ω;`)', 'error');
+      }
+      e.target.value = '';
+    }
+
+    function saveRewardVoucher() {
+      const val = document.getElementById('admin-reward-input').value.trim();
+      if (!val) {
+        showToast('請輸入終極獎品兌換券內容喔！', 'error');
+        return;
+      }
+      adminMeta.rewardVoucher = val;
+      saveAdminMeta(true);
+      showToast('🎟️ 終極實體獎品兌換券已儲存並同步至雲端！');
+    }
+
+    async function handleAdminGalleryUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const gridSize = parseInt(document.getElementById('admin-new-gallery-grid').value) || 4;
+      showToast(`🔄 正在壓縮並批次上傳 ${files.length} 張圖片...`);
+
+      try {
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          const rawUrl = await readFileAsDataUrl(file);
+          const compressed = await compressGalleryDataUrlUnder700KB(rawUrl);
+          const id = 'gal-' + Date.now() + '-' + idx;
+          const cleanName = file.name.replace(/\.[^.]+$/, '');
+          const meta = {
+            id,
+            title: cleanName || `推角美圖 #${adminMeta.galleryMeta.length + 1}`,
+            gridSize,
+            hasCustomImage: true,
+            themeIndex: adminMeta.galleryMeta.length % DEMO_GALLERY_THEMES.length
+          };
+          await saveGalleryImgToCloud(id, compressed);
+          adminMeta.galleryMeta.push(meta);
+        }
+        saveAdminMeta(true);
+        renderAdminGallery();
+        showToast(`🖼️ 已成功上傳並同步 ${files.length} 張藝廊圖片至雲端！`);
+      } catch (err) {
+        console.error('批次上傳藝廊圖失敗：', err);
+        showToast('部分圖片上傳失敗，請檢查網路狀態 (´;ω;`)', 'error');
+      }
+      e.target.value = '';
+    }
+
+    async function deleteAdminGalleryImg(id) {
+      adminMeta.galleryMeta = adminMeta.galleryMeta.filter(m => m.id !== id);
+      await saveGalleryImgToCloud(id, null);
+      saveAdminMeta(true);
+      renderAdminGallery();
+      showToast('已刪除該張藝廊圖片並同步至雲端 🗑️');
+    }
+
+    /* =====================================================================
+       17. 雙端分流 JSON 備份匯出 ＆ 舊版一鍵無痛搬家上雲端匯入
+       ===================================================================== */
+    function getTimestampTag() {
+      const d = new Date();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}${dd}_${hh}${mi}`;
+    }
+
+    function downloadJSON(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleExportJSON() {
+      const ts = getTimestampTag();
+      if (isAdminMode && isAdminUnlocked) {
+        // 姊姊端：打包管理資料與自訂圖片（供備份與跨版相容）
+        const galleryImages = adminMeta.galleryMeta.map(meta => ({
+          id: meta.id,
+          title: meta.title,
+          gridSize: meta.gridSize,
+          hasCustomImage: !!meta.hasCustomImage,
+          themeIndex: meta.themeIndex || 0,
+          dataUrl: galleryImgCache[meta.id] || ''
+        }));
+        const payload = {
+          packType: 'ADMIN_SUPPLY_PACK',
+          exportedAt: new Date().toISOString(),
+          data: {
+            quizzes: adminMeta.quizzes,
+            avatars: avatarCache,
+            galleryMeta: adminMeta.galleryMeta,
+            galleryImages,
+            resolvedHelpIds: adminMeta.resolvedHelpIds,
+            resolvedHelpMap: adminMeta.resolvedHelpMap,
+            rewardVoucher: adminMeta.rewardVoucher
+          }
+        };
+        downloadJSON(payload, `給妹妹的補給包_${ts}.json`);
+        showToast(`📤 已匯出「給妹妹的補給包_${ts}.json」！`);
+      } else {
+        // 妹妹端：僅打包學習進度
+        sisterState.stats.exports++;
+        checkAchievements();
+        saveSisterState();
+        const payload = {
+          packType: 'SISTER_PROGRESS_REPORT',
+          exportedAt: new Date().toISOString(),
+          data: sisterState
+        };
+        downloadJSON(payload, `妹妹進度回報_${ts}.json`);
+        showToast(`📤 已匯出「妹妹進度回報_${ts}.json」！`);
+      }
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const incoming = parsed.data || {};
+
+          if (parsed.packType === 'ADMIN_SUPPLY_PACK') {
+            // 匯入姊姊補給包：只更新管理資料與圖片，絕對不覆蓋妹妹的行事曆、代幣、成就與藝廊翻牌座標
+            showToast('🔄 正在匯入姊姊補給包並同步圖片至雲端，請稍候...');
+            if (Array.isArray(incoming.quizzes) && incoming.quizzes.length > 0) {
+              adminMeta.quizzes = incoming.quizzes;
+            }
+            if (incoming.rewardVoucher) {
+              adminMeta.rewardVoucher = incoming.rewardVoucher;
+            }
+            if (incoming.resolvedHelpMap && typeof incoming.resolvedHelpMap === 'object') {
+              adminMeta.resolvedHelpMap = { ...adminMeta.resolvedHelpMap, ...incoming.resolvedHelpMap };
+            }
+            const resSet = new Set(adminMeta.resolvedHelpIds || []);
+            if (Array.isArray(incoming.resolvedHelpIds)) {
+              incoming.resolvedHelpIds.forEach(id => resSet.add(id));
+            }
+            Object.keys(adminMeta.resolvedHelpMap || {}).forEach(qId => {
+              if (adminMeta.resolvedHelpMap[qId]?.status === 'resolved') resSet.add(qId);
+            });
+            adminMeta.resolvedHelpIds = Array.from(resSet);
+
+            // 分筆上傳角色頭像至 Firestore（相容舊版 JSON）
+            if (incoming.avatars && typeof incoming.avatars === 'object') {
+              const charIds = Object.keys(incoming.avatars);
+              for (const cid of charIds) {
+                const rawAv = incoming.avatars[cid];
+                if (!rawAv) continue;
+                try {
+                  const safeAv = rawAv.length > 180000 ? await compressAvatarDataUrl(rawAv) : rawAv;
+                  await saveAvatarToCloud(cid, safeAv);
+                } catch (avErr) {
+                  console.warn(`頭像 ${cid} 搬家壓縮略過：`, avErr);
+                }
+              }
+            }
+
+            // 分筆上傳藝廊圖片至 Firestore（相容舊版 galleryImages 陣列格式與新版 galleryMeta）
+            if (Array.isArray(incoming.galleryImages) && incoming.galleryImages.length > 0) {
+              const newMetaList = [];
+              for (let i = 0; i < incoming.galleryImages.length; i++) {
+                const item = incoming.galleryImages[i];
+                if (!item || !item.id) continue;
+                const demoIdx = DEMO_GALLERY_THEMES.findIndex(t => t.id === item.id);
+                const themeIdx = typeof item.themeIndex === 'number' ? item.themeIndex : (demoIdx >= 0 ? demoIdx : i % DEMO_GALLERY_THEMES.length);
+                let hasCustom = !!item.hasCustomImage;
+
+                if (item.dataUrl) {
+                  // 若與預設 demo 圖不相同，或標記為自訂圖，壓縮 <700KB 後分筆存進雲端
+                  const demoUrl = demoIdx >= 0 ? generateDemoGalleryImage(demoIdx) : '';
+                  if (item.dataUrl !== demoUrl) {
+                    try {
+                      const safeImg = item.dataUrl.length >= 700000
+                        ? await compressGalleryDataUrlUnder700KB(item.dataUrl)
+                        : item.dataUrl;
+                      await saveGalleryImgToCloud(item.id, safeImg);
+                      hasCustom = true;
+                    } catch (gErr) {
+                      console.warn(`藝廊圖 ${item.id} 搬家上傳失敗：`, gErr);
+                    }
+                  }
+                }
+
+                newMetaList.push({
+                  id: item.id,
+                  title: item.title || `推角美圖 #${i + 1}`,
+                  gridSize: parseInt(item.gridSize) === 5 ? 5 : 4,
+                  hasCustomImage: hasCustom,
+                  themeIndex: themeIdx
+                });
+              }
+              if (newMetaList.length > 0) adminMeta.galleryMeta = newMetaList;
+            } else if (Array.isArray(incoming.galleryMeta) && incoming.galleryMeta.length > 0) {
+              adminMeta.galleryMeta = incoming.galleryMeta;
+            }
+
+            syncResolvedHelpIntoSisterState();
+            sisterState.stats.imports++;
+            saveAdminMeta(true);
+            saveSisterState(true);
+            updateTopNav();
+            renderDutyBoard();
+            renderQuizPackList();
+            if (isAdminMode && isAdminUnlocked) {
+              renderAdminPublishedQuizzes();
+              renderAdminAvatars();
+              renderAdminGallery();
+              renderAdminHelpBoard();
+            } else {
+              if (currentSisterTab === 'gallery') renderGallery();
+              checkAchievements();
+            }
+            showToast('🎁 姊姊補給包已匯入並全部同步至雲端！妹妹進度完全保留 ✨');
+
+          } else if (parsed.packType === 'SISTER_PROGRESS_REPORT') {
+            // 匯入妹妹進度回報：只更新妹妹進度，絕對不覆蓋姊姊題庫、頭像與藝廊圖庫
+            showToast('🔄 正在匯入妹妹進度並同步至雲端...');
+            sisterState = normalizeSisterState(incoming);
+            sisterState.stats.imports++;
+            syncResolvedHelpIntoSisterState();
+            saveSisterState(true);
+            updateTopNav();
+            renderDutyBoard();
+            renderCalendar();
+            renderQuizPackList();
+            if (isAdminMode && isAdminUnlocked) {
+              if (currentAdminTab === 'help-board') renderAdminHelpBoard();
+              if (currentAdminTab === 'calendar-view') renderAdminCalendar();
+            } else {
+              if (currentSisterTab === 'toybox') renderToybox();
+              if (currentSisterTab === 'gallery') renderGallery();
+              checkAchievements();
+            }
+            showToast('📥 妹妹進度回報已成功匯入並同步至雲端！題庫與圖庫不受影響 ✨');
+
+          } else {
+            showToast('檔案格式無法辨識，請選擇本網站匯出的補給包或進度回報 JSON 檔喔 (´･ω･`)', 'error');
+          }
+        } catch (err) {
+          console.error('JSON 匯入失敗：', err);
+          showToast('檔案格式解析失敗，請確認是否為正確的 JSON 檔 (´;ω;`)', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
