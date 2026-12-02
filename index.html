@@ -267,6 +267,10 @@
         <button onclick="switchSisterTab('gallery')" id="tab-btn-gallery" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
           <span>🖼️</span><span>推角們的藝廊</span>
         </button>
+        <button onclick="switchSisterTab('feedback')" id="tab-btn-feedback" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+          <span>📮</span><span>問題回報</span>
+          <span id="badge-feedback-reply" class="hidden text-xs px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black">0</span>
+        </button>
       </div>
 
       <!-- 今日簽到與日期提示 -->
@@ -451,6 +455,25 @@
               🔥 啟動錯題大復仇！
             </button>
           </div>
+
+          <!-- 傳照片請姊姊出題專區 -->
+          <div class="pink-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-black text-[#5A3E4B] flex items-center gap-1.5">
+                <span>📸</span><span>傳照片請姊姊出題</span>
+              </h3>
+              <span id="sister-quiz-photo-count" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FFD1DC] text-[#D6336C] font-black">0 張</span>
+            </div>
+            <p class="text-xs text-[#8E6D7C] leading-relaxed">
+              可以把考卷、習作或課本範圍拍下來傳給姊姊，姊姊在後台會即時收到照片幫你出題喔！(ﾉ>ω<)ﾉ
+            </p>
+            <input type="text" id="sister-quiz-photo-note" placeholder="備註（選填）：例如 明天小考英文第三單元" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+            <label class="btn-cute cursor-pointer w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#FFB7C5] to-[#F472B6] text-white font-black text-sm shadow-sm flex items-center justify-center gap-1.5">
+              <span>📷</span><span>選擇／拍攝題目照片上傳（可多張）</span>
+              <input type="file" id="sister-quiz-photo-input" accept="image/*" multiple class="hidden" onchange="handleSisterQuizPhotoUpload(event)" />
+            </label>
+            <div id="sister-quiz-photo-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
         </div>
 
         <!-- 右側作答區（8 格） -->
@@ -526,12 +549,69 @@
         </div>
       </div>
     </section>
+
+    <!-- 分頁 5：『📮 問題回報專區』（即時傳送給姊姊） -->
+    <section id="sister-tab-feedback" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左欄（5 格）：填寫回報表單 -->
+        <div class="lg:col-span-5 pink-card p-5 lg:p-6 space-y-4">
+          <div>
+            <h2 class="text-xl font-black text-[#D6336C] flex items-center gap-2">
+              <span>📮</span><span>問題回報 ＆ 許願專區</span>
+            </h2>
+            <p class="text-xs text-[#8E6D7C] mt-1 leading-relaxed">
+              使用網頁遇到任何怪怪的地方、按鈕異常、題目有誤，或是有想許願的新功能，都可以在這裡告訴姊姊，送出後姊姊就會立刻收到喔！(๑•̀ㅂ•́)و✧
+            </p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#8E6D7C] mb-1">問題分類</label>
+            <select id="sister-fb-category" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]">
+              <option value="bug">🐛 網頁小狀況／功能異常</option>
+              <option value="quiz">📝 考題內容或答案問題</option>
+              <option value="wish">💡 許願新功能／介面建議</option>
+              <option value="other">💬 其他想跟姊姊說的話</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#8E6D7C] mb-1">詳細內容</label>
+            <textarea id="sister-fb-content" rows="5" placeholder="請寫下遇到什麼狀況、在哪一頁按了什麼按鈕，或想跟姊姊說的話..." class="w-full p-3 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm text-[#5A3E4B] leading-relaxed focus:outline-none focus:border-[#F472B6]"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#8E6D7C] mb-1">附加畫面截圖（選填）</label>
+            <div class="flex items-center gap-2">
+              <label class="btn-cute cursor-pointer px-3.5 py-2 rounded-xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-xs font-bold text-[#D6336C] flex items-center gap-1.5">
+                <span>🖼️</span><span>選擇截圖／照片</span>
+                <input type="file" id="sister-fb-screenshot" accept="image/*" class="hidden" onchange="handleSisterFeedbackScreenshot(event)" />
+              </label>
+              <button type="button" id="btn-clear-fb-img" onclick="clearSisterFeedbackScreenshot()" class="hidden text-xs font-bold text-rose-500 underline">移除圖片</button>
+            </div>
+            <div id="sister-fb-img-preview-box" class="hidden mt-2">
+              <img id="sister-fb-img-preview" src="" alt="截圖預覽" class="max-h-40 rounded-xl border-2 border-[#FFD1DC] shadow-sm" />
+            </div>
+          </div>
+          <button type="button" onclick="submitSisterFeedback()" class="btn-cute w-full py-3 rounded-2xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-md">
+            📮 送出回報給姊姊
+          </button>
+        </div>
+
+        <!-- 右欄（7 格）：我的回報紀錄與姊姊回覆 -->
+        <div class="lg:col-span-7 pink-card p-5 lg:p-6">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+            <h3 class="text-lg font-black text-[#5A3E4B] flex items-center gap-2">
+              <span>📋</span><span>我的回報紀錄 ＆ 姊姊回覆</span>
+            </h3>
+            <span id="sister-fb-total-badge" class="text-xs px-3 py-1 rounded-full bg-[#FFF0F5] text-[#D6336C] font-black">0 則</span>
+          </div>
+          <div id="sister-fb-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== 姊姊端主容器 ==================== -->
   <main id="big-sister-view" class="hidden max-w-[1440px] mx-auto px-4 lg:px-6 py-5">
     <!-- 姊姊端警示與導覽 -->
-    <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-2 border-[#FFB7C5] flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 p-4 rounded-2xl bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-2 border-[#FFB7C5] flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="text-2xl">🔑</span>
         <div>
@@ -540,16 +620,76 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="switchAdminTab('quiz-maker')" id="admin-tab-quiz-maker" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">📝 智慧出題器</button>
+        <button onclick="switchAdminTab('quiz-maker')" id="admin-tab-quiz-maker" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1">📝 智慧出題器<span id="admin-badge-quiz-photo" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black border border-white">0</span></button>
         <button onclick="switchAdminTab('help-board')" id="admin-tab-help-board" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🆘 錯題求助統計</button>
         <button onclick="switchAdminTab('calendar-view')" id="admin-tab-calendar-view" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">📅 妹妹行事曆檢視</button>
         <button onclick="switchAdminTab('avatars')" id="admin-tab-avatars" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🎭 角色頭像管理</button>
         <button onclick="switchAdminTab('gallery-admin')" id="admin-tab-gallery-admin" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black">🖼️ 藝廊＆獎品券</button>
+        <button onclick="switchAdminTab('feedback-admin')" id="admin-tab-feedback-admin" class="admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1">📮 妹妹問題回報<span id="admin-badge-feedback" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black border border-white">0</span></button>
+      </div>
+    </div>
+
+    <!-- 妹妹即時雲端進度總覽（代幣餘額／成就達成數／藝廊解鎖進度） -->
+    <div id="admin-sister-overview" class="mb-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 1. 代幣餘額 -->
+      <div class="pink-card p-4 bg-white/95 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-[#8E6D7C]">🪙 妹妹目前代幣餘額</div>
+          <div id="admin-ov-tokens" class="text-2xl font-black text-[#D6336C] mt-1">0 枚</div>
+          <div id="admin-ov-tokens-sub" class="text-[11px] font-bold text-[#8E6D7C] mt-0.5">累計獲得 0 枚代幣</div>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] flex items-center justify-center text-2xl shrink-0">🪙</div>
+      </div>
+
+      <!-- 2. 成就達成數 -->
+      <div class="pink-card p-4 bg-white/95 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-[#8E6D7C]">🏆 妹妹成就達成數</div>
+            <div id="admin-ov-ach" class="text-2xl font-black text-[#D6336C] mt-1">0 / 200 個</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] flex items-center justify-center text-2xl shrink-0">🏆</div>
+        </div>
+        <div class="mt-2">
+          <div class="w-full h-2 bg-[#FFF0F5] rounded-full overflow-hidden border border-[#FFD1DC]">
+            <div id="admin-ov-ach-bar" class="h-full bg-gradient-to-r from-[#FFB7C5] to-[#F472B6] transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div id="admin-ov-ach-sub" class="text-[11px] font-bold text-[#8E6D7C] mt-1">完成度 0% · 累計簽到 0 天</div>
+        </div>
+      </div>
+
+      <!-- 3. 藝廊解鎖進度 -->
+      <div class="pink-card p-4 bg-white/95 flex items-center justify-between gap-3 cursor-pointer" onclick="switchAdminTab('gallery-admin')" title="點擊查看每張藝廊的翻開格數明細">
+        <div>
+          <div class="text-xs font-bold text-[#8E6D7C]">🖼️ 妹妹藝廊解鎖進度</div>
+          <div id="admin-ov-gal" class="text-2xl font-black text-[#D6336C] mt-1">0 / 0 張</div>
+          <div id="admin-ov-gal-sub" class="text-[11px] font-bold text-[#8E6D7C] mt-0.5">累計翻開 0 / 0 格（點此看明細）</div>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] flex items-center justify-center text-2xl shrink-0">🖼️</div>
       </div>
     </div>
 
     <!-- 姊姊分頁 1：純文字智慧貼上出題器 -->
     <section id="admin-panel-quiz-maker" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- 妹妹傳來的出題照片收件區（全寬顯示，方便對照出題） -->
+      <div class="lg:col-span-12 pink-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-base lg:text-lg font-black text-[#D6336C] flex items-center gap-2">
+              <span>📸</span><span>妹妹傳來的出題照片</span>
+              <span id="admin-quiz-photo-summary" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FFF0F5] border border-[#FFD1DC] text-[#D6336C] font-black">0 張待出題</span>
+            </h3>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">點擊照片可直接放大檢視題目內容，出完題後可按「✅ 標記已出題」通知妹妹喔！</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="setAdminQuizPhotoFilter('all')" id="aqp-filter-all" class="btn-cute px-3 py-1 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#5A3E4B]">全部</button>
+            <button type="button" onclick="setAdminQuizPhotoFilter('pending')" id="aqp-filter-pending" class="btn-cute px-3 py-1 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]">⏳ 待出題</button>
+            <button type="button" onclick="setAdminQuizPhotoFilter('done')" id="aqp-filter-done" class="btn-cute px-3 py-1 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]">✅ 已出題</button>
+          </div>
+        </div>
+        <div id="admin-quiz-photo-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+      </div>
+
       <div class="lg:col-span-5 pink-card p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-lg font-black text-[#5A3E4B]">📝 純文字智慧貼上出題器</h3>
@@ -656,7 +796,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
           <div>
             <h3 class="text-lg font-black text-[#5A3E4B]">🖼️ 藝廊隱藏原圖管理區（寬度自動壓縮至 1200px 內存於 IndexedDB）</h3>
-            <p class="text-xs text-[#8E6D7C]">可一次選取多張圖片批次上傳，並為每張圖片設定 4×4（16格）或 5×5（25格）。</p>
+            <p class="text-xs text-[#8E6D7C]">可一次選取多張圖片批次上傳，並為每張圖片設定 4×4（16格）或 5×5（25格）；每張卡片下方都會即時顯示妹妹目前的翻開格數。</p>
           </div>
           <div class="flex items-center gap-2">
             <select id="admin-new-gallery-grid" class="px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold">
@@ -671,6 +811,24 @@
         </div>
         <div id="admin-gallery-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
+    </section>
+
+    <!-- 姊姊分頁 6：妹妹問題回報收件匣 -->
+    <section id="admin-panel-feedback-admin" class="hidden pink-card p-5 lg:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+        <div>
+          <h3 class="text-xl font-black text-[#D6336C] flex items-center gap-2">
+            <span>📮</span><span>妹妹問題回報收件匣</span>
+          </h3>
+          <p class="text-xs text-[#8E6D7C] mt-0.5">妹妹在「問題回報專區」送出的狀況回報與許願都會即時顯示在這裡，回覆後妹妹端也能立刻看到喔！</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="setAdminFeedbackFilter('all')" id="afb-filter-all" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#5A3E4B]">全部</button>
+          <button type="button" onclick="setAdminFeedbackFilter('pending')" id="afb-filter-pending" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]">⏳ 待處理</button>
+          <button type="button" onclick="setAdminFeedbackFilter('resolved')" id="afb-filter-resolved" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]">✅ 已處理</button>
+        </div>
+      </div>
+      <div id="admin-feedback-list" class="space-y-4"></div>
     </section>
   </main>
 
@@ -1731,6 +1889,15 @@
     let celebrationQueue = [];
     let isCelebrationOpen = false;
 
+    // 測驗作答暫存（避免重繪或按求助鈕時清空已選選項）
+    let quizDraftAnswers = {};
+    // 妹妹傳來的出題照片 & 問題回報（獨立 Firestore 集合，避免超過 1MB 限制）
+    let quizPhotoRequests = [];
+    let issueReports = [];
+    let currentAdminQuizPhotoFilter = 'all';
+    let currentAdminFeedbackFilter = 'all';
+    let pendingFeedbackScreenshot = '';
+
     // 番茄鐘狀態（改以系統時間戳記計算，螢幕暗掉也不會少算時間）
     let pomoInterval = null;
     let pomoSecondsLeft = 1500;
@@ -1822,18 +1989,26 @@
 
     function refreshCurrentViewUI() {
       updateTopNav();
+      updateAdminNotificationBadges();
       if (currentRole === 'sister' && !isAdminMode) {
         renderDutyBoard();
         renderCalendar();
         renderQuizPackList();
+        renderSisterQuizPhotos();
         if (currentSisterTab === 'toybox') renderToybox();
         if (currentSisterTab === 'gallery') renderGallery();
+        if (currentSisterTab === 'feedback') renderSisterFeedbackList();
       } else if (isAdminMode && sisterUnlocked) {
-        if (currentAdminTab === 'quiz-maker') renderAdminPublishedQuizzes();
+        renderAdminSisterOverview();
+        if (currentAdminTab === 'quiz-maker') {
+          renderAdminPublishedQuizzes();
+          renderAdminQuizPhotos();
+        }
         if (currentAdminTab === 'help-board') renderAdminHelpBoard();
         if (currentAdminTab === 'calendar-view') renderAdminCalendar();
         if (currentAdminTab === 'avatars') renderAdminAvatars();
         if (currentAdminTab === 'gallery-admin') renderAdminGallery();
+        if (currentAdminTab === 'feedback-admin') renderAdminFeedbackList();
       }
     }
 
@@ -1842,6 +2017,8 @@
       try {
         await dbSet('sisterState', sisterState);
         await dbSet('adminState', adminState);
+        await dbSet('quizPhotoRequests', quizPhotoRequests);
+        await dbSet('issueReports', issueReports);
       } catch (err) {
         console.error('儲存至 IndexedDB 失敗:', err);
       }
@@ -1959,11 +2136,13 @@
     async function loadFromCloudOnce() {
       if (!fsDb) return;
       try {
-        const [sisterDoc, adminDoc, avatarSnap, gallerySnap] = await Promise.all([
+        const [sisterDoc, adminDoc, avatarSnap, gallerySnap, quizPhotoSnap, reportSnap] = await Promise.all([
           fsDb.collection('appState').doc('sister').get(),
           fsDb.collection('appState').doc('adminCore').get(),
           fsDb.collection('avatars').get(),
-          fsDb.collection('galleryImages').get()
+          fsDb.collection('galleryImages').get(),
+          fsDb.collection('quizPhotoRequests').get(),
+          fsDb.collection('issueReports').get()
         ]);
 
         if (sisterDoc.exists && sisterDoc.data() && sisterDoc.data().data) {
@@ -2002,6 +2181,22 @@
           if (cloudGallery.length > 0) {
             adminState.galleryImages = sortGalleryByOrder(cloudGallery);
           }
+        }
+        if (quizPhotoSnap) {
+          const list = [];
+          quizPhotoSnap.forEach(doc => {
+            const d = doc.data();
+            if (d && d.dataUrl) list.push({ ...d, id: d.id || doc.id });
+          });
+          quizPhotoRequests = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+        if (reportSnap) {
+          const list = [];
+          reportSnap.forEach(doc => {
+            const d = doc.data();
+            if (d && d.content) list.push({ ...d, id: d.id || doc.id });
+          });
+          issueReports = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         }
 
         applyResolvedHelpToSister();
@@ -2082,6 +2277,30 @@
           refreshCurrentViewUI();
         }
       }, err => handleCloudError(err, 'listenGallery'));
+
+      // 5. 監聽妹妹傳來的出題照片集合
+      fsDb.collection('quizPhotoRequests').onSnapshot(async (snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && d.dataUrl) list.push({ ...d, id: d.id || doc.id });
+        });
+        quizPhotoRequests = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenQuizPhotos'));
+
+      // 6. 監聽妹妹問題回報集合
+      fsDb.collection('issueReports').onSnapshot(async (snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && d.content) list.push({ ...d, id: d.id || doc.id });
+        });
+        issueReports = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenIssueReports'));
     }
 
     async function saveAllData(scope = 'auto') {
@@ -2108,11 +2327,19 @@
         await openDB();
         const savedSister = await dbGet('sisterState');
         const savedAdmin = await dbGet('adminState');
+        const savedQuizPhotos = await dbGet('quizPhotoRequests');
+        const savedReports = await dbGet('issueReports');
         if (savedSister) {
           sisterState = { ...sisterState, ...savedSister, stats: { ...sisterState.stats, ...(savedSister.stats || {}) } };
         }
         if (savedAdmin) {
           adminState = { ...adminState, ...savedAdmin };
+        }
+        if (Array.isArray(savedQuizPhotos)) {
+          quizPhotoRequests = savedQuizPhotos;
+        }
+        if (Array.isArray(savedReports)) {
+          issueReports = savedReports;
         }
       } catch (err) {
         console.warn('IndexedDB 讀取失敗，改用本機預設狀態啟動：', err);
@@ -2237,6 +2464,84 @@
       } else {
         badge.classList.add('hidden');
       }
+
+      // 妹妹端：姊姊已回覆的問題回報數
+      const repliedCount = (issueReports || []).filter(r => r.adminReply && r.adminReply.trim()).length;
+      const fbBadge = document.getElementById('badge-feedback-reply');
+      if (fbBadge) {
+        if (repliedCount > 0) {
+          fbBadge.textContent = repliedCount;
+          fbBadge.classList.remove('hidden');
+        } else {
+          fbBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateAdminNotificationBadges() {
+      const pendingPhotos = (quizPhotoRequests || []).filter(p => p.status !== 'done').length;
+      const photoBadge = document.getElementById('admin-badge-quiz-photo');
+      if (photoBadge) {
+        if (pendingPhotos > 0) {
+          photoBadge.textContent = pendingPhotos;
+          photoBadge.classList.remove('hidden');
+        } else {
+          photoBadge.classList.add('hidden');
+        }
+      }
+
+      const pendingReports = (issueReports || []).filter(r => r.status !== 'resolved').length;
+      const fbBadge = document.getElementById('admin-badge-feedback');
+      if (fbBadge) {
+        if (pendingReports > 0) {
+          fbBadge.textContent = pendingReports;
+          fbBadge.classList.remove('hidden');
+        } else {
+          fbBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    function openSimpleImageLightbox(src, title = '圖片預覽') {
+      if (!src) return;
+      document.getElementById('lightbox-title').textContent = title;
+      document.getElementById('lightbox-img').src = src;
+      openModal('gallery-lightbox');
+    }
+
+    function formatDateTimeNow() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${day} ${hh}:${mm}`;
+    }
+
+    function compressImageFile(file, maxW = 1100, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     /* =====================================================================
@@ -2311,6 +2616,7 @@
         closeModal('password-modal');
         applyRoleUI();
         updateTopNav();
+        renderAdminSisterOverview();
         switchAdminTab('quiz-maker');
         showToast('歡迎回到姊姊管理後台 🔑');
       } else {
@@ -2360,6 +2666,7 @@
         switchText.textContent = '切回妹妹端';
         exportLabel.textContent = '匯出給妹妹的補給包';
         importLabel.textContent = '匯入妹妹回報／備份';
+        renderAdminSisterOverview();
       } else {
         adminView.classList.add('hidden');
         sisterView.classList.remove('hidden');
@@ -2416,9 +2723,11 @@
        ===================================================================== */
     function switchSisterTab(tab) {
       currentSisterTab = tab;
-      ['dashboard', 'quiz', 'toybox', 'gallery'].forEach(t => {
-        document.getElementById(`sister-tab-${t}`).classList.toggle('hidden', t !== tab);
+      ['dashboard', 'quiz', 'toybox', 'gallery', 'feedback'].forEach(t => {
+        const sec = document.getElementById(`sister-tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
+        if (!btn) return;
         if (t === tab) {
           btn.className = 'sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-black bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white shadow-sm flex items-center gap-1.5';
         } else {
@@ -2438,6 +2747,9 @@
         saveAllData();
       } else if (tab === 'quiz') {
         renderQuizPackList();
+        renderSisterQuizPhotos();
+      } else if (tab === 'feedback') {
+        renderSisterFeedbackList();
       }
     }
 
@@ -2920,6 +3232,63 @@
       renderQuizQuestions('🔥 錯題大復仇專區（曾求救過的題目）', qs, true, null);
     }
 
+    function getQuizDraftKey(revenge) {
+      return revenge ? 'revenge' : (activeQuizId || 'default');
+    }
+
+    function getDraftChoice(draftKey, qId, qIdx) {
+      const bucket = quizDraftAnswers[draftKey];
+      if (!bucket) return null;
+      if (Object.prototype.hasOwnProperty.call(bucket, '__idx_' + qIdx)) {
+        const v = Number(bucket['__idx_' + qIdx]);
+        if (!Number.isNaN(v) && v >= 0) return v;
+      }
+      if (qId && Object.prototype.hasOwnProperty.call(bucket, qId)) {
+        const v = Number(bucket[qId]);
+        if (!Number.isNaN(v) && v >= 0) return v;
+      }
+      return null;
+    }
+
+    function captureCurrentQuizDomSelections(draftKey) {
+      if (!draftKey) return;
+      const cards = document.querySelectorAll('#quiz-questions-container [data-qidx]');
+      if (!cards || cards.length === 0) return;
+      if (!quizDraftAnswers[draftKey]) quizDraftAnswers[draftKey] = {};
+      cards.forEach(card => {
+        const qIdx = card.getAttribute('data-qidx');
+        const qId = card.getAttribute('data-qid');
+        const checked = card.querySelector('input[type="radio"]:checked');
+        if (checked) {
+          const val = parseInt(checked.value, 10);
+          if (!Number.isNaN(val) && val >= 0) {
+            quizDraftAnswers[draftKey]['__idx_' + qIdx] = val;
+            if (qId) quizDraftAnswers[draftKey][qId] = val;
+          }
+        }
+      });
+    }
+
+    function handleQuizOptionSelect(draftKey, qId, qIdx, optIdx) {
+      if (!quizDraftAnswers[draftKey]) quizDraftAnswers[draftKey] = {};
+      quizDraftAnswers[draftKey]['__idx_' + qIdx] = optIdx;
+      if (qId) quizDraftAnswers[draftKey][qId] = optIdx;
+
+      // 立即更新該題 4 個選項的粉嫩高亮狀態，確認點擊已成功紀錄
+      const card = document.querySelector(`#quiz-questions-container [data-qidx="${qIdx}"]`);
+      if (card) {
+        const labelsEl = card.querySelectorAll('label[data-optidx]');
+        labelsEl.forEach(lbl => {
+          const oi = parseInt(lbl.getAttribute('data-optidx'), 10);
+          if (oi === optIdx) {
+            lbl.className = 'flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm bg-[#FFF0F5] border-[#F472B6] shadow-sm cursor-pointer transition-colors';
+          } else {
+            lbl.className = 'flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm bg-white border-[#FFE4EC] hover:border-[#FFB7C5] cursor-pointer transition-colors';
+          }
+        });
+      }
+    }
+
     function renderQuizQuestions(title, questions, revenge, savedResult = null) {
       const ws = document.getElementById('quiz-workspace');
       const labels = ['A', 'B', 'C', 'D'];
@@ -2927,6 +3296,7 @@
       const savedAnswers = (isLocked && savedResult.answers) ? savedResult.answers : {};
       const lockedTotal = isLocked ? (savedResult.total || questions.length) : questions.length;
       const lockedPct = isLocked && lockedTotal > 0 ? Math.round((savedResult.score / lockedTotal) * 100) : 0;
+      const draftKey = getQuizDraftKey(revenge);
 
       ws.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b-2 border-[#FFE4EC]">
@@ -2940,25 +3310,33 @@
           ${questions.map((q, idx) => {
             const help = sisterState.helpRequests[q.id];
             const isResolved = help && help.status === 'resolved';
-            const hasSavedChoice = isLocked && Object.prototype.hasOwnProperty.call(savedAnswers, q.id);
-            const chosenVal = hasSavedChoice ? savedAnswers[q.id] : null;
-            const isRight = hasSavedChoice && chosenVal === q.answer;
+            const rawSaved = isLocked && Object.prototype.hasOwnProperty.call(savedAnswers, q.id)
+              ? savedAnswers[q.id]
+              : (isLocked && Object.prototype.hasOwnProperty.call(savedAnswers, '__idx_' + idx) ? savedAnswers['__idx_' + idx] : undefined);
+            const hasSavedChoice = isLocked && rawSaved !== undefined && rawSaved !== null && rawSaved !== '';
+            const chosenVal = hasSavedChoice ? Number(rawSaved) : null;
+            const correctAns = Number(q.answer);
+            const isRight = hasSavedChoice && chosenVal === correctAns;
+            const draftVal = !isLocked ? getDraftChoice(draftKey, q.id, idx) : null;
 
             let reviewExpHTML = '';
             if (isLocked) {
               const statusLine = hasSavedChoice
                 ? (isRight
                   ? '<div class="font-black text-[#15803D]">⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و</div>'
-                  : `<div class="font-black text-rose-500">❌ 答錯囉～你的作答：${chosenVal >= 0 && labels[chosenVal] ? `(${labels[chosenVal]})` : '未作答'}｜正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}</div>`)
-                : `<div class="font-black text-[#D6336C]">📌 正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}</div>`;
+                  : `<div class="font-black text-rose-500">❌ 答錯囉～你的作答：${chosenVal >= 0 && labels[chosenVal] ? `(${labels[chosenVal]})` : '未作答'}｜正確答案是 (${labels[correctAns]}) ${escapeHTML(q.options[correctAns])}</div>`)
+                : `<div class="font-black text-[#D6336C]">📌 正確答案是 (${labels[correctAns]}) ${escapeHTML(q.options[correctAns])}</div>`;
               reviewExpHTML = `
                 ${statusLine}
                 <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
               `;
             }
 
+            const safeDraftKey = escapeHTML(draftKey).replace(/'/g, '&#39;');
+            const safeQId = escapeHTML(q.id).replace(/'/g, '&#39;');
+
             return `
-              <div class="p-4 rounded-2xl bg-[#FFFAFC] border-2 border-[#FFE4EC]" data-qid="${q.id}">
+              <div class="p-4 rounded-2xl bg-[#FFFAFC] border-2 border-[#FFE4EC]" data-qid="${escapeHTML(q.id)}" data-qidx="${idx}">
                 <div class="flex items-start justify-between gap-2 mb-3">
                   <div class="font-bold text-sm text-[#5A3E4B] leading-relaxed">
                     <span class="inline-block px-2 py-0.5 rounded-lg bg-[#FFE4EC] text-[#D6336C] font-black mr-1.5">Q${idx + 1}</span>
@@ -2967,21 +3345,25 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                   ${q.options.map((opt, oi) => {
-                    let optStyle = 'bg-white border-[#FFE4EC] hover:border-[#FFB7C5] cursor-pointer';
+                    let optStyle = 'bg-white border-[#FFE4EC] hover:border-[#FFB7C5] cursor-pointer transition-colors';
                     if (isLocked) {
-                      if (oi === q.answer) {
+                      if (oi === correctAns) {
                         optStyle = 'bg-[#F0FDF4] border-[#86EFAC] cursor-default';
                       } else if (hasSavedChoice && chosenVal === oi) {
                         optStyle = 'bg-rose-50 border-rose-300 cursor-default';
                       } else {
                         optStyle = 'bg-white/70 border-[#FFE4EC] opacity-80 cursor-default';
                       }
+                    } else if (draftVal === oi) {
+                      optStyle = 'bg-[#FFF0F5] border-[#F472B6] shadow-sm cursor-pointer transition-colors';
                     }
-                    const checkedAttr = (hasSavedChoice && chosenVal === oi) ? 'checked' : '';
+                    const isChecked = isLocked ? (hasSavedChoice && chosenVal === oi) : (draftVal === oi);
+                    const checkedAttr = isChecked ? 'checked' : '';
                     const disabledAttr = isLocked ? 'disabled' : '';
+                    const selectAttr = isLocked ? '' : `onchange="handleQuizOptionSelect('${safeDraftKey}', '${safeQId}', ${idx}, ${oi})" onclick="handleQuizOptionSelect('${safeDraftKey}', '${safeQId}', ${idx}, ${oi})"`;
                     return `
-                      <label class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm ${optStyle}">
-                        <input type="radio" name="ans-${q.id}" value="${oi}" ${checkedAttr} ${disabledAttr} class="accent-[#F472B6] w-4 h-4" />
+                      <label data-optidx="${oi}" class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm ${optStyle}">
+                        <input type="radio" name="ans-q-${idx}" value="${oi}" ${checkedAttr} ${disabledAttr} ${selectAttr} class="accent-[#F472B6] w-4 h-4 shrink-0" />
                         <span class="font-black text-[#D6336C]">(${labels[oi]})</span>
                         <span class="text-[#5A3E4B]">${escapeHTML(opt)}</span>
                       </label>
@@ -2990,16 +3372,16 @@
                 </div>
 
                 <!-- 詳解區（交卷後展開；已完成的考題直接顯示檢視） -->
-                <div id="exp-${q.id}" class="${isLocked ? '' : 'hidden'} mt-3 p-3 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs space-y-1">${reviewExpHTML}</div>
+                <div id="exp-q-${idx}" data-exp-qid="${escapeHTML(q.id)}" class="${isLocked ? '' : 'hidden'} mt-3 p-3 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs space-y-1">${reviewExpHTML}</div>
 
                 <!-- 姊姊幫幫我互動列 -->
                 <div class="mt-3 pt-3 border-t border-[#FFE4EC] flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="toggleHelpRequest('${q.id}', '${escapeHTML(title)}')" class="btn-cute px-3 py-1.5 rounded-xl text-xs font-black ${help ? 'bg-rose-500 text-white' : 'bg-[#FFF0F5] border border-[#FFB7C5] text-[#D6336C]'}">
+                    <button type="button" onclick="toggleHelpRequest('${safeQId}')" class="btn-cute px-3 py-1.5 rounded-xl text-xs font-black ${help ? 'bg-rose-500 text-white' : 'bg-[#FFF0F5] border border-[#FFB7C5] text-[#D6336C]'}">
                       ${help ? '🆘 已向姊姊求救' : '🆘 姊姊幫幫我（這題不懂）'}
                     </button>
                     ${isResolved && !help.claimed ? `
-                      <button onclick="claimHelpUnderstood('${q.id}')" class="btn-cute px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#34D399] text-white text-xs font-black shadow animate-bounce">
+                      <button type="button" onclick="claimHelpUnderstood('${safeQId}')" class="btn-cute px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#34D399] text-white text-xs font-black shadow animate-bounce">
                         ✨ 我搞懂了！（領取 +2 🪙）
                       </button>
                     ` : ''}
@@ -3007,7 +3389,7 @@
                   </div>
                   ${help ? `
                     <div class="w-full mt-2 flex gap-2">
-                      <input type="text" value="${escapeHTML(help.note || '')}" onchange="updateHelpNote('${q.id}', this.value)" placeholder="備註：卡在哪裡呢？（會同步給姊姊看喔）" class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-xs" />
+                      <input type="text" value="${escapeHTML(help.note || '')}" onchange="updateHelpNote('${safeQId}', this.value)" placeholder="備註：卡在哪裡呢？（會同步給姊姊看喔）" class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-xs" />
                     </div>
                     ${help.adminNote ? `<div class="w-full mt-1 p-2 rounded-xl bg-[#DCFCE7] text-[#15803D] text-xs font-bold">💌 姊姊講解小筆記：${escapeHTML(help.adminNote)}</div>` : ''}
                   ` : ''}
@@ -3022,7 +3404,7 @@
           </div>
           ${isLocked
             ? `<span class="px-5 py-2.5 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-[#8E6D7C] font-black text-sm select-none">🔒 此考題已完成，僅供檢視複習</span>`
-            : `<button id="btn-submit-quiz" onclick="submitQuiz(${revenge})" class="btn-cute px-7 py-3 rounded-2xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-md">✨ 交卷即時批改！</button>`
+            : `<button type="button" id="btn-submit-quiz" onclick="submitQuiz(${revenge})" class="btn-cute px-7 py-3 rounded-2xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-md">✨ 交卷即時批改！</button>`
           }
         </div>
       `;
@@ -3041,6 +3423,9 @@
     }
 
     function toggleHelpRequest(qId) {
+      // 重繪前先保留妹妹目前已經點選的選項，避免清空
+      captureCurrentQuizDomSelections(getQuizDraftKey(isRevengeMode));
+
       if (sisterState.helpRequests[qId]) {
         delete sisterState.helpRequests[qId];
         showToast('已取消該題的求助標記');
@@ -3062,7 +3447,7 @@
           claimed: false
         };
         sisterState.stats.helpRequested++;
-        showToast('🆘 已收錄進求助清單！匯出回報檔給姊姊看吧！');
+        showToast('🆘 已收錄進求助清單！姊姊在後台就會看到囉！');
       }
       if (isRevengeMode) startRevengeMode();
       else openQuizPack(activeQuizId);
@@ -3078,6 +3463,7 @@
     }
 
     function claimHelpUnderstood(qId) {
+      captureCurrentQuizDomSelections(getQuizDraftKey(isRevengeMode));
       const h = sisterState.helpRequests[qId];
       if (!h || h.claimed) return;
       h.claimed = true;
@@ -3106,26 +3492,55 @@
 
       if (questions.length === 0) return;
 
+      const draftKey = getQuizDraftKey(revenge);
+      captureCurrentQuizDomSelections(draftKey);
+
+      // 雙重讀取：以題號卡片 DOM :checked 為主，並以暫存草稿為備援，絕不漏讀已按選項
+      const chosenList = questions.map((q, idx) => {
+        const card = document.querySelector(`#quiz-questions-container [data-qidx="${idx}"]`);
+        const chosen = card ? card.querySelector('input[type="radio"]:checked') : null;
+        if (chosen) {
+          const v = parseInt(chosen.value, 10);
+          if (!Number.isNaN(v) && v >= 0) return v;
+        }
+        const draftVal = getDraftChoice(draftKey, q.id, idx);
+        return draftVal !== null ? draftVal : -1;
+      });
+
+      const unansweredNums = [];
+      chosenList.forEach((v, i) => {
+        if (v < 0) unansweredNums.push(i + 1);
+      });
+      if (unansweredNums.length > 0) {
+        const ok = window.confirm(`還有第 ${unansweredNums.join('、')} 題還沒選答案喔！確定要現在直接交卷嗎？`);
+        if (!ok) return;
+      }
+
       const labels = ['A', 'B', 'C', 'D'];
       let correct = 0;
       const answers = {};
 
-      questions.forEach(q => {
-        const chosen = document.querySelector(`input[name="ans-${q.id}"]:checked`);
-        const val = chosen ? parseInt(chosen.value) : -1;
+      questions.forEach((q, idx) => {
+        const val = chosenList[idx];
+        const correctAns = Number(q.answer);
         answers[q.id] = val;
-        const isRight = val === q.answer;
+        answers['__idx_' + idx] = val;
+        const isRight = val === correctAns;
         if (isRight) correct++;
 
-        const expEl = document.getElementById(`exp-${q.id}`);
-        expEl.classList.remove('hidden');
-        expEl.innerHTML = `
-          <div class="font-black ${isRight ? 'text-[#15803D]' : 'text-rose-500'}">
-            ${isRight ? '⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و' : `❌ 答錯囉～正確答案是 (${labels[q.answer]}) ${escapeHTML(q.options[q.answer])}`}
-          </div>
-          <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
-        `;
+        const expEl = document.getElementById(`exp-q-${idx}`);
+        if (expEl) {
+          expEl.classList.remove('hidden');
+          expEl.innerHTML = `
+            <div class="font-black ${isRight ? 'text-[#15803D]' : 'text-rose-500'}">
+              ${isRight ? '⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و' : `❌ 答錯囉～你的作答：${val >= 0 && labels[val] ? `(${labels[val]})` : '未作答'}｜正確答案是 (${labels[correctAns]}) ${escapeHTML(q.options[correctAns])}`}
+            </div>
+            <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
+          `;
+        }
       });
+
+      delete quizDraftAnswers[draftKey];
 
       const scorePct = Math.round((correct / questions.length) * 100);
       document.getElementById('quiz-score-banner').textContent = `🎉 本次得分：${correct} / ${questions.length}（${scorePct} 分）`;
@@ -3552,23 +3967,66 @@
     }
 
     /* =====================================================================
-       15. 姊姊端管理後台（出題器 / 錯題儀表板 / 行事曆 / 頭像 / 藝廊）
+       15. 姊姊端管理後台（進度總覽 / 出題器 / 錯題儀表板 / 行事曆 / 頭像 / 藝廊）
        ===================================================================== */
+    function renderAdminSisterOverview() {
+      const tokensEl = document.getElementById('admin-ov-tokens');
+      if (!tokensEl) return;
+
+      // 1. 代幣餘額
+      const curTokens = sisterState.tokens ?? 0;
+      const totalEarned = (sisterState.stats && sisterState.stats.totalTokensEarned) || 0;
+      tokensEl.textContent = `${curTokens} 枚`;
+      document.getElementById('admin-ov-tokens-sub').textContent = `累計獲得 ${totalEarned} 枚代幣`;
+
+      // 2. 成就達成數
+      const achCount = Object.keys(sisterState.unlockedAchievements || {}).length;
+      const achPct = Math.round((achCount / 200) * 100);
+      const loginDays = (sisterState.stats && Array.isArray(sisterState.stats.loginDays)) ? sisterState.stats.loginDays.length : 0;
+      document.getElementById('admin-ov-ach').textContent = `${achCount} / 200 個`;
+      document.getElementById('admin-ov-ach-bar').style.width = `${achPct}%`;
+      document.getElementById('admin-ov-ach-sub').textContent = `完成度 ${achPct}% · 累計簽到 ${loginDays} 天`;
+
+      // 3. 藝廊解鎖進度（依據目前藝廊清單計算）
+      const images = adminState.galleryImages || [];
+      let completedImgs = 0;
+      let totalUnlockedTiles = 0;
+      let totalAllTiles = 0;
+      images.forEach(img => {
+        const size = img.gridSize || 4;
+        const maxTiles = size * size;
+        const rawArr = (sisterState.galleryProgress && sisterState.galleryProgress[img.id]) || [];
+        const uniqueUnlocked = new Set(rawArr.filter(idx => idx >= 0 && idx < maxTiles)).size;
+        totalAllTiles += maxTiles;
+        totalUnlockedTiles += uniqueUnlocked;
+        if (uniqueUnlocked >= maxTiles) completedImgs++;
+      });
+      document.getElementById('admin-ov-gal').textContent = `${completedImgs} / ${images.length} 張`;
+      document.getElementById('admin-ov-gal-sub').textContent = `累計翻開 ${totalUnlockedTiles} / ${totalAllTiles} 格（點此看明細）`;
+    }
+
     function switchAdminTab(tab) {
       currentAdminTab = tab;
-      ['quiz-maker', 'help-board', 'calendar-view', 'avatars', 'gallery-admin'].forEach(t => {
-        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+      ['quiz-maker', 'help-board', 'calendar-view', 'avatars', 'gallery-admin', 'feedback-admin'].forEach(t => {
+        const panel = document.getElementById(`admin-panel-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`admin-tab-${t}`);
+        if (!btn) return;
         btn.className = t === tab
-          ? 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-[#F472B6] text-white shadow'
-          : 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-white text-[#5A3E4B] border border-[#FFD1DC]';
+          ? 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-[#F472B6] text-white shadow inline-flex items-center gap-1'
+          : 'admin-tab-btn btn-cute px-3.5 py-2 rounded-xl text-xs font-black bg-white text-[#5A3E4B] border border-[#FFD1DC] inline-flex items-center gap-1';
       });
 
-      if (tab === 'quiz-maker') renderAdminPublishedQuizzes();
+      updateAdminNotificationBadges();
+      if (tab === 'quiz-maker') {
+        renderAdminPublishedQuizzes();
+        renderAdminQuizPhotos();
+      }
       if (tab === 'help-board') renderAdminHelpBoard();
       if (tab === 'calendar-view') renderAdminCalendar();
       if (tab === 'avatars') renderAdminAvatars();
       if (tab === 'gallery-admin') renderAdminGallery();
+      if (tab === 'feedback-admin') renderAdminFeedbackList();
     }
 
     // --- A. 純文字智慧貼上出題器 ---
@@ -3876,15 +4334,41 @@ She has lived in Taipei _____ 2020.
       item[field] = val;
       saveLocalOnly();
       syncGalleryImageToCloud(item, idx);
+      renderAdminSisterOverview();
+      if (field === 'gridSize') renderAdminGallery();
     }
 
     function renderAdminGallery() {
       document.getElementById('admin-reward-input').value = adminState.rewardVoucher;
+      renderAdminSisterOverview();
       const list = document.getElementById('admin-gallery-list');
-      list.innerHTML = adminState.galleryImages.map((img, idx) => `
-        <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FFE4EC] space-y-2">
-          <img src="${img.dataUrl}" class="w-full h-44 object-cover rounded-xl border border-[#FFD1DC]" />
+      list.innerHTML = adminState.galleryImages.map((img, idx) => {
+        const size = img.gridSize || 4;
+        const totalTiles = size * size;
+        const rawArr = (sisterState.galleryProgress && sisterState.galleryProgress[img.id]) || [];
+        const unlockedCount = new Set(rawArr.filter(t => t >= 0 && t < totalTiles)).size;
+        const pct = totalTiles > 0 ? Math.min(100, Math.round((unlockedCount / totalTiles) * 100)) : 0;
+        const isDone = unlockedCount >= totalTiles;
+
+        return `
+        <div class="p-3.5 rounded-2xl bg-white border-2 ${isDone ? 'border-[#86EFAC]' : 'border-[#FFE4EC]'} space-y-2">
+          <div class="relative">
+            <img src="${img.dataUrl}" class="w-full h-44 object-cover rounded-xl border border-[#FFD1DC]" />
+            <span class="absolute top-2 right-2 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-sm ${isDone ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]' : 'bg-white/95 text-[#D6336C] border border-[#FFB7C5]'}">
+              ${isDone ? '✨ 已完整解鎖' : `🧩 ${unlockedCount} / ${totalTiles} 格`}
+            </span>
+          </div>
           <input type="text" value="${escapeHTML(img.title)}" onchange="updateAdminGalleryMeta(${idx}, 'title', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-[#FFD1DC] text-xs font-bold" />
+          <!-- 妹妹翻開進度明細 -->
+          <div class="p-2 rounded-xl ${isDone ? 'bg-[#F0FDF4] border border-[#DCFCE7]' : 'bg-[#FFF0F5] border border-[#FFE4EC]'}">
+            <div class="flex items-center justify-between text-[11px] font-black ${isDone ? 'text-[#15803D]' : 'text-[#D6336C]'} mb-1">
+              <span>${isDone ? '🎉 妹妹已完整解鎖！' : '🧩 妹妹目前翻開格數'}</span>
+              <span>${unlockedCount} / ${totalTiles} 格（${pct}%）</span>
+            </div>
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden border ${isDone ? 'border-[#86EFAC]' : 'border-[#FFD1DC]'}">
+              <div class="h-full ${isDone ? 'bg-[#10B981]' : 'bg-gradient-to-r from-[#FFB7C5] to-[#F472B6]'} transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <select onchange="updateAdminGalleryMeta(${idx}, 'gridSize', parseInt(this.value))" class="px-2 py-1 rounded-lg border border-[#FFD1DC] text-xs font-bold">
               <option value="4" ${img.gridSize === 4 ? 'selected' : ''}>4×4（16 格）</option>
@@ -3899,7 +4383,8 @@ She has lived in Taipei _____ 2020.
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function handleReplaceGalleryImg(e, idx) {
@@ -4074,8 +4559,10 @@ She has lived in Taipei _____ 2020.
               });
               await saveAllData('sister');
               updateTopNav();
+              renderAdminSisterOverview();
               if (currentAdminTab === 'help-board') renderAdminHelpBoard();
               if (currentAdminTab === 'calendar-view') renderAdminCalendar();
+              if (currentAdminTab === 'gallery-admin') renderAdminGallery();
               showToast('📥 已成功匯入妹妹進度回報並同步至雲端！題庫與圖庫完全不受影響 ✨');
             } else if (parsed.packType === 'ADMIN_SUPPLY_PACK') {
               // 姊姊端匯入先前匯出的補給包備份（還原題庫、頭像、藝廊與獎品券）
@@ -4146,6 +4633,423 @@ She has lived in Taipei _____ 2020.
       };
       reader.readAsText(file);
       e.target.value = '';
+    }
+
+
+    /* =====================================================================
+       17. 妹妹傳照片請姊姊出題（Firebase quizPhotoRequests 集合）
+       ===================================================================== */
+    async function syncQuizPhotoToCloud(photoObj) {
+      if (!fsDb || !photoObj || !photoObj.id) return;
+      try {
+        setCloudStatus('syncing', '🔄 上傳出題照片中...');
+        await fsDb.collection('quizPhotoRequests').doc(photoObj.id).set({
+          ...photoObj,
+          updatedAt: Date.now(),
+          clientId: MY_CLIENT_ID
+        });
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+      } catch (err) {
+        handleCloudError(err, 'syncQuizPhotoToCloud');
+      }
+    }
+
+    async function deleteQuizPhotoFromCloud(photoId) {
+      if (!fsDb || !photoId) return;
+      try {
+        setCloudStatus('syncing', '🔄 刪除照片中...');
+        await fsDb.collection('quizPhotoRequests').doc(photoId).delete();
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+      } catch (err) {
+        handleCloudError(err, 'deleteQuizPhotoFromCloud');
+      }
+    }
+
+    async function handleSisterQuizPhotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const noteInput = document.getElementById('sister-quiz-photo-note');
+      const note = noteInput ? noteInput.value.trim() : '';
+
+      showToast(`📸 正在壓縮並上傳 ${files.length} 張出題照片...`);
+      const nowText = formatDateTimeNow();
+      let uploaded = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImageFile(file, 1100, 0.78);
+          const photoObj = {
+            id: 'qphoto-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 5),
+            note: note || file.name.replace(/\.[^.]+$/, '') || '題目照片',
+            dataUrl,
+            status: 'pending',
+            createdAt: Date.now() + i,
+            dateText: nowText
+          };
+          quizPhotoRequests.unshift(photoObj);
+          await saveLocalOnly();
+          await syncQuizPhotoToCloud(photoObj);
+          uploaded++;
+        } catch (err) {
+          console.error('上傳出題照片失敗:', err);
+        }
+      }
+
+      if (noteInput) noteInput.value = '';
+      e.target.value = '';
+      renderSisterQuizPhotos();
+      updateAdminNotificationBadges();
+      if (uploaded > 0) {
+        showToast(`✨ 已成功傳送 ${uploaded} 張照片給姊姊出題囉！`);
+      } else {
+        showToast('照片讀取失敗，請確認檔案格式後再試一次 (´;ω;`)', 'error');
+      }
+    }
+
+    function renderSisterQuizPhotos() {
+      const box = document.getElementById('sister-quiz-photo-list');
+      const countEl = document.getElementById('sister-quiz-photo-count');
+      if (!box) return;
+      if (countEl) countEl.textContent = `${quizPhotoRequests.length} 張`;
+
+      if (quizPhotoRequests.length === 0) {
+        box.innerHTML = `<div class="text-center py-4 text-xs text-[#8E6D7C] bg-[#FFF0F5]/60 rounded-xl border border-dashed border-[#FFD1DC]">還沒傳過出題照片喔 📷</div>`;
+        return;
+      }
+
+      box.innerHTML = quizPhotoRequests.map(p => {
+        const isDone = p.status === 'done';
+        return `
+          <div class="p-2.5 rounded-xl bg-white border-2 ${isDone ? 'border-[#86EFAC]' : 'border-[#FFE4EC]'} flex items-center gap-2.5">
+            <img src="${p.dataUrl}" onclick="openQuizPhotoLightbox('${p.id}')" class="w-12 h-12 rounded-lg object-cover border border-[#FFD1DC] cursor-pointer shrink-0" title="點擊放大檢視" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black text-[#5A3E4B] truncate">${escapeHTML(p.note || '題目照片')}</div>
+              <div class="text-[10px] text-[#8E6D7C] mt-0.5">${escapeHTML(p.dateText || '')}</div>
+              <span class="inline-block mt-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isDone ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFF0F5] text-[#D6336C]'}">
+                ${isDone ? '✅ 姊姊已出題' : '⏳ 等待姊姊出題'}
+              </span>
+            </div>
+            <button type="button" onclick="deleteQuizPhoto('${p.id}')" class="btn-cute px-2 py-1 rounded-lg bg-rose-50 text-rose-500 text-xs font-bold shrink-0" title="刪除此照片">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openQuizPhotoLightbox(photoId) {
+      const p = quizPhotoRequests.find(item => item.id === photoId);
+      if (!p) return;
+      openSimpleImageLightbox(p.dataUrl, `📸 出題照片：${p.note || '未命名'}（${p.dateText || ''}）`);
+    }
+
+    function setAdminQuizPhotoFilter(f) {
+      currentAdminQuizPhotoFilter = f;
+      renderAdminQuizPhotos();
+    }
+
+    function renderAdminQuizPhotos() {
+      const box = document.getElementById('admin-quiz-photo-list');
+      const summary = document.getElementById('admin-quiz-photo-summary');
+      if (!box) return;
+
+      ['all', 'pending', 'done'].forEach(f => {
+        const btn = document.getElementById(`aqp-filter-${f}`);
+        if (!btn) return;
+        btn.className = f === currentAdminQuizPhotoFilter
+          ? 'btn-cute px-3 py-1 rounded-full text-xs font-black bg-[#F472B6] text-white'
+          : 'btn-cute px-3 py-1 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]';
+      });
+
+      const pendingCount = quizPhotoRequests.filter(p => p.status !== 'done').length;
+      if (summary) summary.textContent = `${pendingCount} 張待出題 / 共 ${quizPhotoRequests.length} 張`;
+      updateAdminNotificationBadges();
+
+      const filtered = quizPhotoRequests.filter(p => {
+        if (currentAdminQuizPhotoFilter === 'pending') return p.status !== 'done';
+        if (currentAdminQuizPhotoFilter === 'done') return p.status === 'done';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="col-span-full text-center py-5 text-xs font-bold text-[#8E6D7C] bg-[#FFF0F5]/60 rounded-xl border border-dashed border-[#FFD1DC]">目前沒有符合條件的出題照片喔 🌸</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(p => {
+        const isDone = p.status === 'done';
+        return `
+          <div class="p-3 rounded-2xl bg-white border-2 ${isDone ? 'border-[#86EFAC]' : 'border-[#FFB7C5]'} flex flex-col justify-between gap-2">
+            <div>
+              <div class="relative cursor-pointer group" onclick="openQuizPhotoLightbox('${p.id}')">
+                <img src="${p.dataUrl}" class="w-full h-36 object-cover rounded-xl border border-[#FFD1DC] group-hover:opacity-90 transition-opacity" />
+                <span class="absolute bottom-2 right-2 text-[10px] font-black px-2 py-0.5 rounded-full bg-black/60 text-white">🔍 點擊放大</span>
+                <span class="absolute top-2 left-2 text-[10px] font-black px-2 py-0.5 rounded-full ${isDone ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-rose-500 text-white'}">
+                  ${isDone ? '✅ 已出題' : '⏳ 待出題'}
+                </span>
+              </div>
+              <div class="text-xs font-black text-[#5A3E4B] mt-2 break-words">${escapeHTML(p.note || '題目照片')}</div>
+              <div class="text-[10px] text-[#8E6D7C] mt-0.5">上傳於 ${escapeHTML(p.dateText || '')}</div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button type="button" onclick="toggleQuizPhotoStatus('${p.id}')" class="btn-cute flex-1 py-1.5 rounded-xl text-xs font-black ${isDone ? 'bg-[#FFF0F5] text-[#5A3E4B]' : 'bg-[#10B981] text-white'}">
+                ${isDone ? '改回待出題' : '✅ 標記已出題'}
+              </button>
+              <button type="button" onclick="deleteQuizPhoto('${p.id}')" class="btn-cute px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-xs font-bold">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function toggleQuizPhotoStatus(photoId) {
+      const item = quizPhotoRequests.find(p => p.id === photoId);
+      if (!item) return;
+      item.status = item.status === 'done' ? 'pending' : 'done';
+      await saveLocalOnly();
+      await syncQuizPhotoToCloud(item);
+      renderAdminQuizPhotos();
+      showToast(item.status === 'done' ? '✅ 已標記為「已出題」並同步給妹妹！' : '已改回待出題狀態');
+    }
+
+    async function deleteQuizPhoto(photoId) {
+      quizPhotoRequests = quizPhotoRequests.filter(p => p.id !== photoId);
+      await saveLocalOnly();
+      await deleteQuizPhotoFromCloud(photoId);
+      renderSisterQuizPhotos();
+      renderAdminQuizPhotos();
+      updateAdminNotificationBadges();
+      showToast('已刪除該張出題照片 🗑️');
+    }
+
+    /* =====================================================================
+       18. 妹妹問題回報專區 ＆ 姊姊收件匣（Firebase issueReports 集合）
+       ===================================================================== */
+    const FEEDBACK_CAT_LABELS = {
+      bug: '🐛 網頁小狀況',
+      quiz: '📝 考題問題',
+      wish: '💡 許願新功能',
+      other: '💬 想跟姊姊說'
+    };
+
+    async function syncIssueReportToCloud(reportObj) {
+      if (!fsDb || !reportObj || !reportObj.id) return;
+      try {
+        setCloudStatus('syncing', '🔄 傳送回報中...');
+        await fsDb.collection('issueReports').doc(reportObj.id).set({
+          ...reportObj,
+          updatedAt: Date.now(),
+          clientId: MY_CLIENT_ID
+        });
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+      } catch (err) {
+        handleCloudError(err, 'syncIssueReportToCloud');
+      }
+    }
+
+    async function deleteIssueReportFromCloud(reportId) {
+      if (!fsDb || !reportId) return;
+      try {
+        setCloudStatus('syncing', '🔄 刪除回報中...');
+        await fsDb.collection('issueReports').doc(reportId).delete();
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+      } catch (err) {
+        handleCloudError(err, 'deleteIssueReportFromCloud');
+      }
+    }
+
+    async function handleSisterFeedbackScreenshot(e) {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        pendingFeedbackScreenshot = await compressImageFile(file, 1000, 0.76);
+        document.getElementById('sister-fb-img-preview').src = pendingFeedbackScreenshot;
+        document.getElementById('sister-fb-img-preview-box').classList.remove('hidden');
+        document.getElementById('btn-clear-fb-img').classList.remove('hidden');
+        showToast('🖼️ 截圖已附加，填好內容就能送出囉！');
+      } catch (err) {
+        console.error('附加截圖失敗:', err);
+        showToast('截圖處理失敗，請換一張圖片再試試 (´;ω;`)', 'error');
+      }
+      e.target.value = '';
+    }
+
+    function clearSisterFeedbackScreenshot() {
+      pendingFeedbackScreenshot = '';
+      const img = document.getElementById('sister-fb-img-preview');
+      if (img) img.src = '';
+      document.getElementById('sister-fb-img-preview-box')?.classList.add('hidden');
+      document.getElementById('btn-clear-fb-img')?.classList.add('hidden');
+    }
+
+    async function submitSisterFeedback() {
+      const category = document.getElementById('sister-fb-category').value || 'bug';
+      const contentEl = document.getElementById('sister-fb-content');
+      const content = contentEl.value.trim();
+      if (!content) {
+        showToast('請寫下要回報的問題或想跟姊姊說的話喔！(｡•́︿•̀｡)', 'error');
+        return;
+      }
+
+      const reportObj = {
+        id: 'report-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        category,
+        categoryLabel: FEEDBACK_CAT_LABELS[category] || '💬 問題回報',
+        content,
+        screenshotDataUrl: pendingFeedbackScreenshot || '',
+        status: 'pending',
+        adminReply: '',
+        createdAt: Date.now(),
+        dateText: formatDateTimeNow()
+      };
+
+      issueReports.unshift(reportObj);
+      contentEl.value = '';
+      clearSisterFeedbackScreenshot();
+      renderSisterFeedbackList();
+      updateTopNav();
+      updateAdminNotificationBadges();
+      await saveLocalOnly();
+      await syncIssueReportToCloud(reportObj);
+      showToast('📮 回報已送出！姊姊在後台會馬上收到喔！(ﾉ>ω<)ﾉ');
+    }
+
+    function openReportScreenshotLightbox(reportId) {
+      const r = issueReports.find(item => item.id === reportId);
+      if (!r || !r.screenshotDataUrl) return;
+      openSimpleImageLightbox(r.screenshotDataUrl, `📮 問題回報附圖（${r.dateText || ''}）`);
+    }
+
+    function renderSisterFeedbackList() {
+      const box = document.getElementById('sister-fb-list');
+      const totalBadge = document.getElementById('sister-fb-total-badge');
+      if (!box) return;
+      if (totalBadge) totalBadge.textContent = `${issueReports.length} 則`;
+
+      if (issueReports.length === 0) {
+        box.innerHTML = `
+          <div class="text-center py-12 bg-white/60 rounded-2xl border-2 border-dashed border-[#FFD1DC] text-[#8E6D7C]">
+            <div class="text-4xl mb-2">📮</div>
+            <p class="font-bold text-sm">目前還沒有送出任何問題回報喔！有狀況隨時都可以從左側寫給姊姊 ٩(ˊᗜˋ*)و</p>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = issueReports.map(r => {
+        const isResolved = r.status === 'resolved';
+        return `
+          <div class="p-4 rounded-2xl bg-white border-2 ${isResolved ? 'border-[#86EFAC]' : 'border-[#FFE4EC]'} space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#D6336C] border border-[#FFD1DC]">${escapeHTML(r.categoryLabel || FEEDBACK_CAT_LABELS[r.category] || '💬 問題回報')}</span>
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${isResolved ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-100 text-amber-700'}">
+                  ${isResolved ? '✅ 姊姊已處理' : '⏳ 姊姊查看中'}
+                </span>
+              </div>
+              <span class="text-[11px] font-bold text-[#8E6D7C]">${escapeHTML(r.dateText || '')}</span>
+            </div>
+            <p class="text-sm text-[#5A3E4B] whitespace-pre-wrap leading-relaxed">${escapeHTML(r.content)}</p>
+            ${r.screenshotDataUrl ? `
+              <div>
+                <img src="${r.screenshotDataUrl}" onclick="openReportScreenshotLightbox('${r.id}')" class="max-h-36 rounded-xl border border-[#FFD1DC] cursor-pointer" title="點擊放大檢視" />
+              </div>
+            ` : ''}
+            ${r.adminReply ? `
+              <div class="p-3 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] text-xs font-bold text-[#15803D] leading-relaxed">
+                💌 姊姊回覆：${escapeHTML(r.adminReply)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setAdminFeedbackFilter(f) {
+      currentAdminFeedbackFilter = f;
+      renderAdminFeedbackList();
+    }
+
+    function renderAdminFeedbackList() {
+      const box = document.getElementById('admin-feedback-list');
+      if (!box) return;
+
+      ['all', 'pending', 'resolved'].forEach(f => {
+        const btn = document.getElementById(`afb-filter-${f}`);
+        if (!btn) return;
+        btn.className = f === currentAdminFeedbackFilter
+          ? 'btn-cute px-3.5 py-1.5 rounded-full text-xs font-black bg-[#F472B6] text-white'
+          : 'btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]';
+      });
+
+      updateAdminNotificationBadges();
+
+      const filtered = issueReports.filter(r => {
+        if (currentAdminFeedbackFilter === 'pending') return r.status !== 'resolved';
+        if (currentAdminFeedbackFilter === 'resolved') return r.status === 'resolved';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="text-center py-12 text-[#8E6D7C] font-bold">目前沒有符合條件的妹妹回報喔 🌸</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(r => {
+        const isResolved = r.status === 'resolved';
+        return `
+          <div class="p-4 rounded-2xl bg-white border-2 ${isResolved ? 'border-[#86EFAC]' : 'border-[#FFB7C5]'} space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${isResolved ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-rose-100 text-rose-600'}">
+                  ${isResolved ? '✅ 已處理' : '⏳ 待處理'}
+                </span>
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFF0F5] text-[#D6336C] border border-[#FFD1DC]">${escapeHTML(r.categoryLabel || FEEDBACK_CAT_LABELS[r.category] || '💬 問題回報')}</span>
+              </div>
+              <span class="text-xs font-bold text-[#8E6D7C]">送出時間：${escapeHTML(r.dateText || '')}</span>
+            </div>
+            <div class="text-sm font-bold text-[#5A3E4B] bg-[#FFF0F5]/70 p-3 rounded-xl whitespace-pre-wrap leading-relaxed">${escapeHTML(r.content)}</div>
+            ${r.screenshotDataUrl ? `
+              <div>
+                <img src="${r.screenshotDataUrl}" onclick="openReportScreenshotLightbox('${r.id}')" class="max-h-44 rounded-xl border-2 border-[#FFD1DC] cursor-pointer" title="點擊放大檢視" />
+                <div class="text-[10px] text-[#8E6D7C] mt-1">🔍 點擊圖片可放大檢視</div>
+              </div>
+            ` : ''}
+            <div class="flex flex-wrap gap-2 pt-1">
+              <input type="text" id="admin-fb-reply-${r.id}" value="${escapeHTML(r.adminReply || '')}" placeholder="輸入要回覆妹妹的訊息..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border-2 border-[#FFD1DC] text-xs font-medium focus:outline-none focus:border-[#F472B6]" />
+              <button type="button" onclick="replyAndToggleFeedback('${r.id}')" class="btn-cute px-4 py-2 rounded-xl text-xs font-black ${isResolved ? 'bg-[#FFF0F5] text-[#5A3E4B]' : 'bg-[#10B981] text-white'}">
+                ${isResolved ? '💾 更新回覆／改待處理' : '✅ 儲存回覆並標記已處理'}
+              </button>
+              <button type="button" onclick="deleteIssueReport('${r.id}')" class="btn-cute px-3 py-2 rounded-xl bg-rose-50 text-rose-500 text-xs font-bold">🗑️ 刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function replyAndToggleFeedback(reportId) {
+      const r = issueReports.find(item => item.id === reportId);
+      if (!r) return;
+      const replyVal = document.getElementById(`admin-fb-reply-${reportId}`)?.value.trim() || '';
+      r.adminReply = replyVal;
+      r.status = r.status === 'resolved' ? 'pending' : 'resolved';
+      await saveLocalOnly();
+      await syncIssueReportToCloud(r);
+      renderAdminFeedbackList();
+      updateTopNav();
+      updateAdminNotificationBadges();
+      showToast(r.status === 'resolved' ? '✅ 已回覆並標記處理完成，妹妹端會即時看到喔！' : '已更新回覆並改回待處理');
+    }
+
+    async function deleteIssueReport(reportId) {
+      issueReports = issueReports.filter(item => item.id !== reportId);
+      await saveLocalOnly();
+      await deleteIssueReportFromCloud(reportId);
+      renderAdminFeedbackList();
+      renderSisterFeedbackList();
+      updateTopNav();
+      updateAdminNotificationBadges();
+      showToast('已刪除該則問題回報 🗑️');
     }
 
     function escapeHTML(str) {
