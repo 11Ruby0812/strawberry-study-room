@@ -133,7 +133,7 @@
           <h1 class="text-lg lg:text-xl font-black tracking-tight text-[#5A3E4B] flex flex-wrap items-center gap-2">
             <span>草莓牛奶讀書應援站</span>
             <span id="mode-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-bold">✨ 請選擇身分</span>
-            <span id="cloud-status-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A]">🔄 連線雲端中...</span>
+            <button type="button" id="cloud-status-badge" onclick="manualCloudReconnect()" title="點擊手動重新同步雲端（已啟用防覆蓋保護）" class="cursor-pointer text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A] hover:opacity-85 transition-opacity">🔄 連線雲端中...</button>
           </h1>
           <p class="text-xs text-[#8E6D7C]">讀書計劃 × 測驗練習 × 20位推角成就應援 (ﾉ>ω<)ﾉ</p>
         </div>
@@ -154,7 +154,7 @@
           <div class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF0F5] border-2 border-[#FFD1DC] shadow-sm cursor-pointer btn-cute" onclick="if(!isAdminMode) switchSisterTab('toybox')" title="前往 💕安妮的玩具箱💕">
             <span class="text-lg">🏆</span>
             <span class="text-xs font-bold text-[#8E6D7C]">成就</span>
-            <span id="nav-ach-count" class="text-base font-black text-[#D6336C]">0 / 200</span>
+            <span id="nav-ach-count" class="text-base font-black text-[#D6336C]">0 / 250</span>
           </div>
         </div>
 
@@ -262,7 +262,7 @@
           <span id="badge-explained-count" class="hidden text-xs px-2 py-0.5 rounded-full bg-rose-500 text-white font-black">0</span>
         </button>
         <button onclick="switchSisterTab('toybox')" id="tab-btn-toybox" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
-          <span>💕</span><span>安妮的玩具箱（200成就）</span>
+          <span>💕</span><span>安妮的玩具箱（250成就）</span>
         </button>
         <button onclick="switchSisterTab('gallery')" id="tab-btn-gallery" class="sister-tab-btn btn-cute px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
           <span>🖼️</span><span>推角們的藝廊</span>
@@ -366,61 +366,227 @@
             </div>
           </div>
         </div>
+
+        <!-- 下次段考衝刺 ＆ 進步提醒小看板 -->
+        <div class="pink-card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-black text-[#D6336C] flex items-center gap-1.5">
+              <span>🎯</span><span>下次段考進步提醒</span>
+            </h3>
+            <span id="sister-exam-countdown" class="text-xs px-2.5 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-black">尚未設定日期</span>
+          </div>
+
+          <!-- 段考名稱與 2～3 天日期區間設定（姊妹皆可同步設定） -->
+          <div class="bg-[#FFF0F5]/80 border border-[#FFD1DC] rounded-2xl p-3 space-y-2">
+            <div class="flex gap-2">
+              <input type="text" id="sister-exam-name" placeholder="段考名稱（例如：第二次段考）" class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-xs font-bold text-[#5A3E4B]" />
+              <button type="button" onclick="saveExamMetaFrom('sister')" class="btn-cute px-3 py-1.5 rounded-xl bg-[#F472B6] text-white text-xs font-black shrink-0">💾 儲存</button>
+            </div>
+            <div class="grid grid-cols-11 gap-1.5 items-center">
+              <div class="col-span-5">
+                <label class="block text-[10px] font-bold text-[#8E6D7C] mb-0.5">段考開始日</label>
+                <input type="date" id="sister-exam-start" onchange="syncExamEndMin('sister')" class="w-full px-2 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-[11px] font-bold text-[#5A3E4B]" />
+              </div>
+              <div class="col-span-1 text-center text-xs font-black text-[#D6336C] pt-3">～</div>
+              <div class="col-span-5">
+                <label class="block text-[10px] font-bold text-[#8E6D7C] mb-0.5">段考結束日（2～3天）</label>
+                <input type="date" id="sister-exam-end" class="w-full px-2 py-1.5 rounded-xl bg-white border border-[#FFD1DC] text-[11px] font-bold text-[#5A3E4B]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 新增進步提醒 -->
+          <div class="flex gap-2">
+            <input type="text" id="sister-exam-reminder-input" placeholder="寫下這次段考想進步的地方..." onkeydown="if(event.key==='Enter') addExamReminder('sister')" class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+            <button type="button" onclick="addExamReminder('sister')" class="btn-cute px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FFB7C5] to-[#F472B6] text-white text-xs font-black shadow-sm shrink-0">➕ 加入</button>
+          </div>
+
+          <!-- 進步提醒清單（含姊姊叮嚀與妹妹自訂） -->
+          <div id="sister-exam-reminder-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
       </div>
 
-      <!-- 右欄（8 格）：時段型讀書行事曆（勞逸結合設計） -->
-      <div class="lg:col-span-8 pink-card p-5 lg:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
-          <div>
-            <h2 class="text-xl font-black text-[#5A3E4B] flex items-center gap-2">
-              <span>📅</span><span>時段型讀書行事曆（勞逸結合版）</span>
-            </h2>
-            <p class="text-xs text-[#8E6D7C] mt-0.5">完成 1 個「📚 讀書」+1 代幣，當天有完成「☕ 休息」額外再 +1 勞逸結合獎勵幣喔！(๑•̀ㅂ•́)و✧</p>
+      <!-- 右欄（8 格）：月曆 ＋ 時段型讀書行事曆 ＋ 老師交代的作業清單 -->
+      <div class="lg:col-span-8 space-y-5">
+        <!-- 視覺化月曆卡片（放大版：直接顯示考試與作業，行程集中專屬一格點擊彈窗） -->
+        <div class="pink-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-black text-[#5A3E4B] flex items-center gap-2">
+                <span>🗓️</span><span>讀書＆考試＆作業月曆總覽</span>
+              </h2>
+              <p class="text-[11px] text-[#8E6D7C] mt-0.5">每天直接顯示要考的試與要交的作業；點擊格子底部的「📅 行程」專屬格就會跳出小視窗看當天排了什麼喔！</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="shiftMonthView('sister', -1)" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs font-bold">◀ 上月</button>
+              <span id="sister-month-label" class="text-sm font-black text-[#D6336C] px-2 min-w-[100px] text-center">2026年12月</span>
+              <button type="button" onclick="shiftMonthView('sister', 1)" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs font-bold">下月 ▶</button>
+              <button type="button" onclick="jumpMonthToToday('sister')" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFE4EC] text-[#D6336C] text-xs font-black">今天</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="shiftCalendarDate(-1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">◀ 前一天</button>
-            <input type="date" id="calendar-date-picker" onchange="renderCalendar()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
-            <button onclick="shiftCalendarDate(1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">後一天 ▶</button>
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-black text-[#8E6D7C] mb-1.5">
+            <div class="text-rose-400">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-rose-400">六</div>
           </div>
-        </div>
-
-        <!-- 新增／編輯行程表單 -->
-        <div class="bg-[#FFF0F5]/80 border-2 border-[#FFE4EC] rounded-2xl p-4 mb-5">
-          <div class="flex items-center justify-between mb-3">
-            <span id="schedule-form-title" class="text-sm font-black text-[#D6336C]">➕ 新增今日行程</span>
-            <button id="btn-cancel-edit" onclick="cancelEditSchedule()" class="hidden text-xs font-bold text-[#8E6D7C] hover:text-[#D6336C] underline">取消編輯</button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div class="md:col-span-3">
-              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">類型標籤</label>
-              <select id="sched-type" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]">
-                <option value="study">📚 讀書／任務</option>
-                <option value="rest">☕ 休息／放鬆</option>
-              </select>
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">開始時間</label>
-              <select id="sched-start" onchange="syncEndTimeOptions()" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">結束時間</label>
-              <select id="sched-end" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
-            </div>
-            <div class="md:col-span-3">
-              <label class="block text-xs font-bold text-[#8E6D7C] mb-1">行程內容</label>
-              <input type="text" id="sched-title" placeholder="例如：背英文單字 30 個" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
-            </div>
-            <div class="md:col-span-2">
-              <button onclick="saveScheduleItem()" id="btn-save-sched" class="btn-cute w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-sm">
-                ✨ 加入行程
-              </button>
-            </div>
+          <div id="sister-month-grid" class="grid grid-cols-7 gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-[#FFE4EC] text-[11px] font-bold text-[#8E6D7C]">
+            <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">📝 段考／小考／術科</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">📋 老師作業截止</span>
+            <span class="px-2 py-0.5 rounded-md bg-[#FFE4EC] text-[#D6336C]">📅 行程專屬格（點擊跳出視窗）</span>
           </div>
         </div>
 
-        <!-- 行程列表 -->
-        <div id="calendar-list" class="space-y-3 min-h-[260px]">
-          <!-- 動態渲染 -->
+        <!-- 時段型讀書行事曆 -->
+        <div class="pink-card p-5 lg:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+            <div>
+              <h2 class="text-xl font-black text-[#5A3E4B] flex items-center gap-2">
+                <span>📅</span><span>時段型讀書行事曆（勞逸結合版）</span>
+              </h2>
+              <p class="text-xs text-[#8E6D7C] mt-0.5">完成 1 個「📚 讀書」+1 代幣，當天有完成「☕ 休息」額外再 +1 勞逸結合獎勵幣喔！(๑•̀ㅂ•́)و✧</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="shiftCalendarDate(-1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">◀ 前一天</button>
+              <input type="date" id="calendar-date-picker" onchange="onSisterDatePickerChange()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFB7C5] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+              <button onclick="shiftCalendarDate(1)" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-sm font-bold">後一天 ▶</button>
+            </div>
+          </div>
+
+          <!-- 新增／編輯行程表單 -->
+          <div class="bg-[#FFF0F5]/80 border-2 border-[#FFE4EC] rounded-2xl p-4 mb-5">
+            <div class="flex items-center justify-between mb-3">
+              <span id="schedule-form-title" class="text-sm font-black text-[#D6336C]">➕ 新增今日行程</span>
+              <button id="btn-cancel-edit" onclick="cancelEditSchedule()" class="hidden text-xs font-bold text-[#8E6D7C] hover:text-[#D6336C] underline">取消編輯</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">類型標籤</label>
+                <select id="sched-type" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]">
+                  <option value="study">📚 讀書／任務</option>
+                  <option value="rest">☕ 休息／放鬆</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">開始時間</label>
+                <select id="sched-start" onchange="syncEndTimeOptions()" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">結束時間</label>
+                <select id="sched-end" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold text-[#5A3E4B]"></select>
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">行程內容</label>
+                <input type="text" id="sched-title" placeholder="例如：背英文單字 30 個" onkeydown="if(event.key==='Enter') saveScheduleItem()" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+              </div>
+              <div class="md:col-span-2">
+                <button onclick="saveScheduleItem()" id="btn-save-sched" class="btn-cute w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-sm shadow-sm">
+                  ✨ 加入行程
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 行程列表 -->
+          <div id="calendar-list" class="space-y-3 min-h-[220px]">
+            <!-- 動態渲染 -->
+          </div>
+        </div>
+
+        <!-- 常用科目自動記憶建議清單（國英數＋多媒體設計科自由新增） -->
+        <datalist id="subject-suggestions">
+          <option value="國文"></option>
+          <option value="英文"></option>
+          <option value="數學"></option>
+        </datalist>
+
+        <!-- 老師交代的作業清單（自由輸入科目＋自動記憶） -->
+        <div class="pink-card p-5 lg:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+            <div>
+              <h2 class="text-lg font-black text-[#5A3E4B] flex items-center gap-2">
+                <span>📋</span><span>老師交代的作業清單</span>
+              </h2>
+              <p class="text-xs text-[#8E6D7C] mt-0.5">科目除了國英數，設計科專業與術科都可直接自由輸入（系統會自動記住），勾選完成每項作業 <b>+1 🪙</b>！(๑•̀ㅂ•́)و✧</p>
+            </div>
+            <span id="sister-hw-badge" class="text-xs px-3 py-1 rounded-full bg-[#FFF0F5] border border-[#FFD1DC] text-[#D6336C] font-black">0 項未完成</span>
+          </div>
+
+          <div class="bg-[#FFF0F5]/80 border-2 border-[#FFE4EC] rounded-2xl p-3.5 mb-4 space-y-2.5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">科目（可自打或點下方快速選）</label>
+                <input type="text" id="hw-subject" list="subject-suggestions" placeholder="如：電腦繪圖、色彩原理..." class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">繳交期限</label>
+                <input type="date" id="hw-due-date" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold text-[#5A3E4B]" />
+              </div>
+              <div class="md:col-span-4">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">作業內容</label>
+                <input type="text" id="hw-content" placeholder="例如：海報設計草圖、英文單字本 P.12" onkeydown="if(event.key==='Enter') addHomeworkItem()" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-medium text-[#5A3E4B] focus:outline-none focus:border-[#F472B6]" />
+              </div>
+              <div class="md:col-span-2">
+                <button type="button" onclick="addHomeworkItem()" class="btn-cute w-full py-2 px-3 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white font-black text-xs shadow-sm">
+                  ➕ 新增作業
+                </button>
+              </div>
+            </div>
+            <!-- 常用科目快速點選列 -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[11px] font-bold text-[#8E6D7C]">快速帶入科目：</span>
+              <div id="hw-subject-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <div id="sister-hw-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 考試日程紀錄（平時小考／術科考／段考各科，直接顯示於月曆上） -->
+        <div class="pink-card p-5 lg:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+            <div>
+              <h2 class="text-lg font-black text-[#5A3E4B] flex items-center gap-2">
+                <span>📝</span><span>考試日程（平時小考 ＆ 術科考 ＆ 段考各科）</span>
+              </h2>
+              <p class="text-xs text-[#8E6D7C] mt-0.5">把近期的小考、術科作品驗收或段考每天要考的科目記下來，上方月曆就會直接顯示提醒你喔 ✨</p>
+            </div>
+            <span id="sister-examev-badge" class="text-xs px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-black">0 場即將到來</span>
+          </div>
+
+          <div class="bg-purple-50/70 border-2 border-purple-100 rounded-2xl p-3.5 mb-4 space-y-2.5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">考試類型</label>
+                <select id="exam-ev-type" class="w-full px-2 py-2 rounded-xl bg-white border-2 border-purple-200 text-xs font-bold text-[#5A3E4B]">
+                  <option value="quiz">📝 平時小考</option>
+                  <option value="practical">🎨 術科考</option>
+                  <option value="midterm">🎯 段考科目</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">考試日期</label>
+                <input type="date" id="exam-ev-date" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-purple-200 text-xs font-bold text-[#5A3E4B]" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">科目（可自打）</label>
+                <input type="text" id="exam-ev-subject" list="subject-suggestions" placeholder="如：英文、電繪" class="w-full px-2.5 py-2 rounded-xl bg-white border-2 border-purple-200 text-xs font-bold text-[#5A3E4B] focus:outline-none focus:border-purple-400" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">範圍／備註</label>
+                <input type="text" id="exam-ev-title" placeholder="例如：L3單字、PS去背實作" onkeydown="if(event.key==='Enter') addExamEvent('sister')" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-purple-200 text-xs font-medium text-[#5A3E4B] focus:outline-none focus:border-purple-400" />
+              </div>
+              <div class="md:col-span-2">
+                <button type="button" onclick="addExamEvent('sister')" class="btn-cute w-full py-2 px-3 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-xs shadow-sm">
+                  ➕ 新增考試
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[11px] font-bold text-[#8E6D7C]">快速帶入科目：</span>
+              <div id="examev-subject-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <div id="sister-examev-list" class="space-y-2"></div>
         </div>
       </div>
     </section>
@@ -449,7 +615,7 @@
               <span id="revenge-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-white text-[#D6336C] font-black shadow-sm">0 題</span>
             </div>
             <p class="text-xs text-[#8E6D7C] mb-3 leading-relaxed">
-              曾按過「🆘 姊姊幫幫我」的題目都會收錄在這裡！等姊姊講解完、按下「我搞懂了！✨」領完 +2 代幣後，快來挑戰大復仇吧！(ง •̀_•́)ง
+              平時測驗寫錯的題目會自動收錄在這裡！寫對就會立刻消滅移出清單；如果還是寫錯就會繼續留下並累計錯題次數，直到完全征服為止！(ง •̀_•́)ง
             </p>
             <button onclick="startRevengeMode()" class="btn-cute w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FB7185] to-[#F43F5E] text-white font-black text-sm shadow-md">
               🔥 啟動錯題大復仇！
@@ -501,7 +667,7 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="setToyboxFilter('all')" id="tb-filter-all" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">全部 (200)</button>
+            <button onclick="setToyboxFilter('all')" id="tb-filter-all" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">全部 (250)</button>
             <button onclick="setToyboxFilter('unlocked')" id="tb-filter-unlocked" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">✨ 已解鎖</button>
             <button onclick="setToyboxFilter('locked')" id="tb-filter-locked" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">🔒 神秘未解鎖</button>
             <button onclick="setToyboxFilter('daily')" id="tb-filter-daily" class="tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold">🎀 可愛日常</button>
@@ -513,7 +679,7 @@
         <div class="mb-5 bg-[#FFF0F5] p-4 rounded-2xl border border-[#FFD1DC]">
           <div class="flex justify-between text-xs font-black text-[#5A3E4B] mb-1.5">
             <span>🎀 圖鑑收集進度</span>
-            <span id="toybox-progress-text">0 / 200 (0%)</span>
+            <span id="toybox-progress-text">0 / 250 (0%)</span>
           </div>
           <div class="w-full h-3.5 bg-white rounded-full overflow-hidden border border-[#FFD1DC]">
             <div id="toybox-progress-bar" class="h-full bg-gradient-to-r from-[#FFB7C5] via-[#F472B6] to-[#FB7185] transition-all duration-500" style="width: 0%"></div>
@@ -536,13 +702,16 @@
               <span>🖼️</span><span>推角們的藝廊（方塊解鎖收集系統）</span><span>🖼️</span>
             </h2>
             <p class="text-xs text-[#8E6D7C] mt-1">
-              點擊粉嫩遮罩方塊，消耗 <b>1 枚 🪙 應援代幣</b>即可翻開 1 格！全部翻開就能解鎖完整大圖並點擊放大收藏喔 (*´∀`)~♥
+              點擊粉嫩遮罩方塊，消耗 <b>1 枚 🪙 應援代幣</b>即可翻開 1 格！全部翻開就能解鎖完整大圖並點擊放大收藏喔 (*´∀´)~♥
             </p>
           </div>
           <div class="px-4 py-2 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-sm font-black text-[#D6336C]">
             目前擁有：🪙 <span id="gallery-tokens-display">0</span> 枚代幣
           </div>
         </div>
+
+        <!-- 特別大獎勵：哇喔這是什麼🫪（50代幣一次解鎖，由姊姊控制開放） -->
+        <div id="grand-reward-banner" class="mb-6"></div>
 
         <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <!-- 動態渲染 Canvas 藝廊卡片 -->
@@ -646,7 +815,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <div class="text-xs font-bold text-[#8E6D7C]">🏆 妹妹成就達成數</div>
-            <div id="admin-ov-ach" class="text-2xl font-black text-[#D6336C] mt-1">0 / 200 個</div>
+            <div id="admin-ov-ach" class="text-2xl font-black text-[#D6336C] mt-1">0 / 250 個</div>
           </div>
           <div class="w-12 h-12 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] flex items-center justify-center text-2xl shrink-0">🏆</div>
         </div>
@@ -727,37 +896,170 @@
       </div>
     </section>
 
-    <!-- 姊姊分頁 2：「🆘 姊姊幫幫我」錯題統計儀表板 -->
-    <section id="admin-panel-help-board" class="hidden pink-card p-5 lg:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
-        <div>
-          <h3 class="text-xl font-black text-[#D6336C]">🆘 妹妹求助錯題統計儀表板</h3>
-          <p class="text-xs text-[#8E6D7C] mt-0.5">講解完畢後請切換為「✅ 已解決」，下次匯出補給包同步給妹妹時，系統會自動通知她領取 +2 枚代幣！</p>
+    <!-- 姊姊分頁 2：「🆘 姊姊幫幫我」＆「📊 妹妹錯題次數統計」儀表板 -->
+    <section id="admin-panel-help-board" class="hidden space-y-5">
+      <!-- 區塊 A：妹妹按「🆘 姊姊幫幫我」的求助題目（含猜對但仍想問的題目） -->
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-xl font-black text-[#D6336C]">🆘 妹妹求助題目（姊姊幫幫我）</h3>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">妹妹按下「🆘 姊姊幫幫我」的題目（就算猜對也會收錄在這裡）！標記「✅ 已解決」後妹妹即可領取 +2 枚代幣。</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setAdminHelpFilter('all')" id="ahf-all" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#5A3E4B]">全部</button>
+            <button onclick="setAdminHelpFilter('pending')" id="ahf-pending" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">⏳ 待講解</button>
+            <button onclick="setAdminHelpFilter('resolved')" id="ahf-resolved" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">✅ 已解決</button>
+          </div>
         </div>
-        <div class="flex gap-2">
-          <button onclick="setAdminHelpFilter('all')" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#5A3E4B]">全部</button>
-          <button onclick="setAdminHelpFilter('pending')" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">⏳ 待講解</button>
-          <button onclick="setAdminHelpFilter('resolved')" class="admin-help-filter btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">✅ 已解決</button>
-        </div>
+        <div id="admin-help-list" class="space-y-4"></div>
       </div>
-      <div id="admin-help-list" class="space-y-4"></div>
+
+      <!-- 區塊 B：妹妹所有答錯題目與累計錯題次數統計 -->
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-xl font-black text-[#5A3E4B] flex items-center gap-2">
+              <span>📊</span><span>妹妹答錯紀錄 ＆ 累計錯題次數統計</span>
+              <span id="admin-wrong-summary-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 font-black">0 題待復仇</span>
+            </h3>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">系統會自動記錄妹妹寫錯的每一題與累計答錯次數；妹妹在錯題復仇寫對後會自動移出她的復仇清單，但姊姊這裡會保留歷史紀錄。</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="setAdminWrongFilter('all')" id="awf-all" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFE4EC] text-[#5A3E4B]">全部</button>
+            <button type="button" onclick="setAdminWrongFilter('active')" id="awf-active" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">🔥 尚未消滅</button>
+            <button type="button" onclick="setAdminWrongFilter('conquered')" id="awf-conquered" class="btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC]">✅ 已寫對消滅</button>
+          </div>
+        </div>
+        <div id="admin-wrong-list" class="space-y-3"></div>
+      </div>
     </section>
 
-    <!-- 姊姊分頁 3：妹妹行事曆檢視區 -->
-    <section id="admin-panel-calendar-view" class="hidden pink-card p-5 lg:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[#FFE4EC]">
-        <div>
-          <h3 class="text-xl font-black text-[#5A3E4B]">📅 妹妹讀書與休息行事曆檢視區</h3>
-          <p class="text-xs text-[#8E6D7C] mt-0.5">匯入妹妹進度回報後，可在此掌握妹妹每日的讀書節奏與休息安排。</p>
+    <!-- 姊姊分頁 3：妹妹月曆、行事曆、作業、考試日程與段考進步提醒檢視區 -->
+    <section id="admin-panel-calendar-view" class="hidden space-y-5">
+      <!-- 區塊 A：妹妹放大版月曆與行程檢視 -->
+      <div class="pink-card p-5 lg:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-xl font-black text-[#5A3E4B]">📅 妹妹月曆 ＆ 讀書休息行事曆檢視區</h3>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">月曆上直接顯示妹妹的考試與作業；點日期或「📅 行程」專屬格會跳出當日詳細小視窗喔！</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-[#8E6D7C]">篩選日期：</span>
+            <input type="date" id="admin-cal-date" onchange="renderAdminCalendar()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold" />
+            <button onclick="document.getElementById('admin-cal-date').value=''; renderAdminCalendar();" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] text-xs font-bold">顯示全部</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-[#8E6D7C]">篩選日期：</span>
-          <input type="date" id="admin-cal-date" onchange="renderAdminCalendar()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-bold" />
-          <button onclick="document.getElementById('admin-cal-date').value=''; renderAdminCalendar();" class="btn-cute px-3 py-1.5 rounded-xl bg-[#FFF0F5] text-xs font-bold">顯示全部</button>
+
+        <!-- 姊姊端放大版月曆 -->
+        <div class="mb-5 p-4 rounded-2xl bg-[#FFFAFC] border-2 border-[#FFE4EC]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-sm font-black text-[#5A3E4B]">🗓️ 月曆總覽（點「📅 行程」專屬格可看當日明細）</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="shiftMonthView('admin', -1)" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs font-bold">◀ 上月</button>
+              <span id="admin-month-label" class="text-sm font-black text-[#D6336C] px-2 min-w-[100px] text-center">2026年12月</span>
+              <button type="button" onclick="shiftMonthView('admin', 1)" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFF0F5] border border-[#FFD1DC] text-xs font-bold">下月 ▶</button>
+              <button type="button" onclick="jumpMonthToToday('admin')" class="btn-cute px-2.5 py-1 rounded-xl bg-[#FFE4EC] text-[#D6336C] text-xs font-black">今天</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-black text-[#8E6D7C] mb-1">
+            <div class="text-rose-400">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-rose-400">六</div>
+          </div>
+          <div id="admin-month-grid" class="grid grid-cols-7 gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-[#FFE4EC] text-[11px] font-bold text-[#8E6D7C]">
+            <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">📝 段考／小考／術科</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">📋 老師作業截止</span>
+            <span class="px-2 py-0.5 rounded-md bg-[#FFE4EC] text-[#D6336C]">📅 行程專屬格（點擊跳出視窗）</span>
+          </div>
+        </div>
+
+        <div id="admin-cal-summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5"></div>
+        <div id="admin-cal-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 區塊 B：妹妹考試日程（小考／術科考／段考各科）檢視與補充 -->
+      <div class="pink-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-lg font-black text-[#5A3E4B]">📝 妹妹的考試日程（平時小考 ＆ 術科考 ＆ 段考科目）</h3>
+            <p class="text-xs text-[#8E6D7C]">可檢視妹妹記的所有考試，姊姊也可以幫忙補記喔！</p>
+          </div>
+          <span id="admin-examev-badge" class="text-xs px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-black">0 場紀錄</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end mb-4 bg-purple-50/70 p-3 rounded-2xl border border-purple-100">
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-bold text-[#8E6D7C] mb-1">類型</label>
+            <select id="admin-exam-ev-type" class="w-full px-2 py-2 rounded-xl bg-white border border-purple-200 text-xs font-bold">
+              <option value="quiz">📝 平時小考</option>
+              <option value="practical">🎨 術科考</option>
+              <option value="midterm">🎯 段考科目</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-[11px] font-bold text-[#8E6D7C] mb-1">考試日期</label>
+            <input type="date" id="admin-exam-ev-date" class="w-full px-2.5 py-2 rounded-xl bg-white border border-purple-200 text-xs font-bold" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-bold text-[#8E6D7C] mb-1">科目</label>
+            <input type="text" id="admin-exam-ev-subject" list="subject-suggestions" placeholder="如：設計概論" class="w-full px-2.5 py-2 rounded-xl bg-white border border-purple-200 text-xs font-bold" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-[11px] font-bold text-[#8E6D7C] mb-1">範圍／備註</label>
+            <input type="text" id="admin-exam-ev-title" placeholder="例如：CH1～CH3" onkeydown="if(event.key==='Enter') addExamEvent('admin')" class="w-full px-3 py-2 rounded-xl bg-white border border-purple-200 text-xs font-medium" />
+          </div>
+          <div class="md:col-span-2">
+            <button type="button" onclick="addExamEvent('admin')" class="btn-cute w-full py-2 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-black">🔑 幫忙新增</button>
+          </div>
+        </div>
+        <div id="admin-examev-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- 區塊 C：妹妹作業清單檢視 ＆ 下次段考進步提醒管理（姊姊可直接補充叮嚀） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左：妹妹的老師作業清單 -->
+        <div class="lg:col-span-6 pink-card p-5">
+          <div class="flex items-center justify-between mb-3 pb-3 border-b-2 border-[#FFE4EC]">
+            <div>
+              <h3 class="text-lg font-black text-[#5A3E4B]">📋 妹妹記錄的老師作業清單</h3>
+              <p class="text-xs text-[#8E6D7C]">即時同步妹妹填寫的學校作業與完成狀態。</p>
+            </div>
+            <span id="admin-hw-summary-badge" class="text-xs px-2.5 py-1 rounded-full bg-[#FFF0F5] text-[#D6336C] font-black">0 / 0 完成</span>
+          </div>
+          <div id="admin-hw-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 右：下次段考進步提醒（2～3天區間設定＋姊姊補充叮嚀） -->
+        <div class="lg:col-span-6 pink-card p-5 space-y-3">
+          <div class="flex items-center justify-between pb-3 border-b-2 border-[#FFE4EC]">
+            <div>
+              <h3 class="text-lg font-black text-[#D6336C]">🎯 下次段考衝刺 ＆ 進步提醒</h3>
+              <p class="text-xs text-[#8E6D7C]">可設定 2～3 天段考區間與查看目標，姊姊也能直接補充叮嚀並即時顯示在妹妹首頁！</p>
+            </div>
+            <span id="admin-exam-countdown" class="text-xs px-2.5 py-1 rounded-full bg-[#FFE4EC] text-[#D6336C] font-black">尚未設定</span>
+          </div>
+          <div class="space-y-2 bg-[#FFF0F5]/80 p-3 rounded-2xl border border-[#FFD1DC]">
+            <div class="flex gap-2">
+              <input type="text" id="admin-exam-name" placeholder="段考名稱（如：第二次段考）" class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold" />
+              <button type="button" onclick="saveExamMetaFrom('admin')" class="btn-cute px-4 py-2 rounded-xl bg-[#F472B6] text-white text-xs font-black shrink-0">💾 儲存段考區間</button>
+            </div>
+            <div class="grid grid-cols-11 gap-1.5 items-center">
+              <div class="col-span-5">
+                <label class="block text-[10px] font-bold text-[#8E6D7C] mb-0.5">段考開始日</label>
+                <input type="date" id="admin-exam-start" onchange="syncExamEndMin('admin')" class="w-full px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold" />
+              </div>
+              <div class="col-span-1 text-center text-xs font-black text-[#D6336C] pt-3">～</div>
+              <div class="col-span-5">
+                <label class="block text-[10px] font-bold text-[#8E6D7C] mb-0.5">段考結束日（2～3天）</label>
+                <input type="date" id="admin-exam-end" class="w-full px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-bold" />
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="admin-exam-reminder-input" placeholder="輸入給妹妹的段考進步叮嚀..." onkeydown="if(event.key==='Enter') addExamReminder('admin')" class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-xs font-medium focus:outline-none focus:border-[#F472B6]" />
+            <button type="button" onclick="addExamReminder('admin')" class="btn-cute px-4 py-2 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-xs font-black shadow-sm">🔑 新增姊姊叮嚀</button>
+          </div>
+          <div id="admin-exam-reminder-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
       </div>
-      <div id="admin-cal-summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5"></div>
-      <div id="admin-cal-list" class="space-y-3"></div>
     </section>
 
     <!-- 姊姊分頁 4：角色頭像圖片管理區 -->
@@ -787,6 +1089,56 @@
           <div class="lg:col-span-3 flex flex-wrap gap-1.5 justify-end">
             <button onclick="previewMilestone(49)" class="btn-cute px-2.5 py-2 rounded-xl bg-[#FFF0F5] border border-[#FFB7C5] text-xs font-bold text-[#D6336C]">🎉 預覽49/99/149</button>
             <button onclick="previewMilestone(200)" class="btn-cute px-2.5 py-2 rounded-xl bg-[#FFE4EC] border border-[#F472B6] text-xs font-bold text-[#D6336C]">👑 預覽200慶典</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 特別大獎勵「哇喔這是什麼🫪」專屬管理區（50代幣一次解鎖＋姊姊開關） -->
+      <div class="pink-card p-5 lg:p-6 bg-gradient-to-br from-[#FFFDF7] to-[#FFF0F5] border-2 border-[#F472B6]/60">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-[#FFE4EC]">
+          <div>
+            <h3 class="text-lg font-black text-[#D6336C] flex items-center gap-2">
+              <span>👑</span><span>特別大獎勵「哇喔這是什麼🫪」專屬管理區</span>
+            </h3>
+            <p class="text-xs text-[#8E6D7C] mt-0.5">
+              可先保持「🔒 鎖定中」等繪師交稿再上傳並開啟！未開放前妹妹端看得到預告卡片，但無法花代幣解鎖。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="admin-gr-sister-status" class="text-xs px-3 py-1 rounded-full bg-white border border-[#FFD1DC] text-[#8E6D7C] font-black">🔒 妹妹尚未解鎖</span>
+            <button type="button" id="admin-gr-toggle-btn" onclick="toggleGrandRewardEnabled()" class="btn-cute px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-black shadow">
+              🔒 目前鎖定中（點此開放解鎖）
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-4">
+            <div id="admin-gr-preview-box" class="w-full h-48 rounded-2xl border-2 border-dashed border-[#FFB7C5] bg-white flex flex-col items-center justify-center text-center p-3 overflow-hidden">
+              <span class="text-3xl mb-1">🎨</span>
+              <span class="text-xs font-bold text-[#8E6D7C]">尚未上傳委託成品圖</span>
+            </div>
+          </div>
+          <div class="lg:col-span-8 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-7">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">大獎勵名稱</label>
+                <input type="text" id="admin-gr-title-input" value="哇喔這是什麼🫪" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-black text-[#5A3E4B]" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-bold text-[#8E6D7C] mb-1">解鎖所需代幣</label>
+                <input type="number" id="admin-gr-cost-input" min="1" max="999" value="50" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-[#FFD1DC] text-sm font-black text-[#D6336C] text-center" />
+              </div>
+              <div class="sm:col-span-2 flex items-end">
+                <button type="button" onclick="saveGrandRewardMeta()" class="btn-cute w-full py-2 rounded-xl bg-[#F472B6] text-white text-xs font-black shadow">💾 儲存</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="btn-cute cursor-pointer px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-xs font-black shadow flex items-center gap-1.5">
+                <span>📤</span><span>上傳／替換委託大圖</span>
+                <input type="file" id="admin-gr-upload-input" accept="image/*" class="hidden" onchange="handleAdminGrandRewardUpload(event)" />
+              </label>
+              <button type="button" onclick="clearAdminGrandRewardImage()" class="btn-cute px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-500 text-xs font-bold border border-rose-200">🗑️ 移除目前圖片</button>
+            </div>
           </div>
         </div>
       </div>
@@ -878,7 +1230,7 @@
         </div>
         <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
           <h4 class="font-black text-[#D6336C] mb-1">🖼️ 4. 推角們的藝廊 ＆ 💕 安妮的玩具箱</h4>
-          <p>收集到的 🪙 應援代幣可以到『🖼️推角們的藝廊🖼️』逐格翻開粉嫩方塊，拼出完整美圖後就能放大收藏！平常使用網站時還會不定期蹦出驚喜成就卡片，全部都會好好收進『💕安妮的玩具箱💕』讓你隨時翻閱回味 (*´∀`)~♥</p>
+          <p>收集到的 🪙 應援代幣可以到『🖼️推角們的藝廊🖼️』逐格翻開粉嫩方塊，拼出完整美圖後就能放大收藏！平常使用網站時還會不定期蹦出驚喜成就卡片，全部都會好好收進『💕安妮的玩具箱💕』讓你隨時翻閱回味 (*´∀´)~♥</p>
         </div>
         <div class="p-4 rounded-2xl bg-[#FFF0F5] border border-[#FFD1DC]">
           <h4 class="font-black text-[#D6336C] mb-1">📤 5. 怎麼跟姊姊同步資料或匯入舊進度？</h4>
@@ -990,6 +1342,21 @@
         <button onclick="closeModal('gallery-lightbox')" class="btn-cute w-8 h-8 rounded-full bg-[#FFF0F5] text-[#D6336C] font-black">✕</button>
       </div>
       <img id="lightbox-img" src="" alt="已解鎖藝廊大圖" class="max-h-[72vh] mx-auto rounded-2xl shadow-md" />
+    </div>
+  </div>
+
+  <!-- 9. 月曆點擊「當日行程 ＆ 考試 ＆ 作業」詳細小視窗 -->
+  <div id="day-detail-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('day-detail-modal')">
+    <div class="pink-card max-w-xl w-full max-h-[86vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-4 lg:p-5 bg-gradient-to-r from-[#FFE4EC] to-[#FFF0F5] border-b-2 border-[#FFD1DC] flex items-center justify-between gap-2">
+        <div>
+          <h3 id="day-modal-title" class="text-lg lg:text-xl font-black text-[#5A3E4B]">📅 2026-12-05</h3>
+          <p id="day-modal-subtitle" class="text-xs font-bold text-[#D6336C] mt-0.5">當日排程與待辦總覽</p>
+        </div>
+        <button type="button" onclick="closeModal('day-detail-modal')" class="btn-cute w-9 h-9 rounded-full bg-white text-[#D6336C] font-black shadow-sm shrink-0">✕</button>
+      </div>
+      <div id="day-modal-body" class="p-5 overflow-y-auto space-y-4 bg-[#FFFAFC]"></div>
+      <div id="day-modal-footer" class="p-3.5 border-t border-[#FFE4EC] bg-white flex flex-wrap items-center justify-between gap-2"></div>
     </div>
   </div>
 
@@ -1227,6 +1594,11 @@
             '觀測儀表板出現了罕見的彩虹雲現象！恭喜你解鎖新成就……這在氣象學上可是極度幸運的象徵喔！',
             '你的努力就像季風一樣持續且充滿能量，累積出這麼驚人的成果……我、我真的很佩服你！',
             '已將這份榮耀紀錄登錄進觀測日誌！希望接下來的每一天都是萬里無雲的好天氣！'
+          ],
+          achievement: [
+            '觀測紀錄顯示，你剛剛成功突破了一小片積雨雲呢。每一次穩定的推進，都會讓前方的視野變得更加清澈，做得很好。',
+            '就像微風累積起來也能改變氣流一樣，完成這些看似微小的任務，其實正在替你匯聚很強大的能量喔……嗯，我是說，你真的很棒。',
+            '任務順利達成了！現在的氣壓和風向都非常舒適，趁著這份難得的好天氣，稍微喘口氣、好好犒賞自己一下吧。'
           ]
         }
       },
@@ -1269,6 +1641,11 @@
             '緊急特報！緊急特報！螢幕前的你竟然解鎖了全新成就，收視率瞬間飆破天際啦！',
             '哎呀～真是華麗的表現呢！這段傳奇事蹟，本電台決定循環播報一整天喔！',
             '麥克風交給你！請發表一下拿到這張專屬卡片的得獎感言吧～嘻嘻，你真的太棒了！'
+          ],
+          achievement: [
+            '現場最新連線報導！有人剛剛漂亮地完成了一項小任務呢——各位聽眾，是不是該給這位表現亮眼的主角一點熱烈的掌聲呀？',
+            '哎呀，這點進度對你來說果然只是小菜一碟吧？我就知道你不會讓我失望，接下來也請繼續為我帶來精彩的好戲喔。',
+            '麥克風測試～恭喜順利過關！既然任務已經達成了，現在就允許你暫時忘掉所有煩惱，好好享受一下勝利的餘韻吧♪'
           ]
         }
       },
@@ -1290,6 +1667,11 @@
             '欸～居然連這個成就都拿到了？真不愧是你呢，僕都忍不住要替你拍拍手了♪',
             '好厲害好厲害♪ 既然這麼努力，今天僕就破例多陪你聊一會兒吧。',
             '這張卡片就當作僕給你的特別嘉獎囉，要好好收起來，別弄丟了嘛♪'
+          ],
+          achievement: [
+            '欸～已經完成啦？真了不起嘛♪ 既然都順利搞定了，接下來就放輕鬆一點，別把自己逼得太緊囉。',
+            '表現得比想像中還要穩當呢……好啦，看在你這麼努力的份上，等一下就一起去吃點甜食犒賞自己吧？',
+            '這種小任務對你來說根本輕輕鬆鬆吧。做得好，剩下的事情不用太著急，照著你自己的步調來就好喔。'
           ]
         }
       },
@@ -1311,6 +1693,11 @@
             '恭喜您達成了這項光榮的成就！我已經為您泡好了最頂級的慶祝紅茶，請盡情享用吧。',
             '能陪伴您見證如此閃耀的里程碑，是我身為騎士最大的喜悅呢。您真的非常優秀。',
             '請收下這張飽含祝福的紀念卡片。願溫柔與幸運永遠伴隨著努力的您。'
+          ],
+          achievement: [
+            '您真是辛苦了呢。能夠像這樣一步步踏實地完成眼前的任務，真的是一件非常了不起的事喔。',
+            '做得非常棒呢。我剛好泡了紅茶，也準備了剛烤好的點心，完成任務後請務必稍微休息一下吧。',
+            '看到您這麼認真努力的模樣，我也感到非常開心呢。請為自己感到驕傲，接下來我也會一直在這裡支持您的。'
           ]
         }
       },
@@ -1332,6 +1719,11 @@
             '喔喔喔！！恭喜達成新成就！！你一直以來的努力終於開花結果了，我超替你開心的！',
             '這麼棒的紀錄，我一定會好好幫你守護的！接下來我們也繼續一起並肩前進吧！',
             '你真的太可靠了！這張卡片就是你努力的證明，今天請挺起胸膛好好慶祝吧！'
+          ],
+          achievement: [
+            '太棒了！你真的做到了！我就知道只要相信自己、全力以赴，這點任務絕對難不倒你的！',
+            '非常漂亮的一仗！每一次完成這樣的小目標，都是邁向成功的重要一步，我們繼續一起加油吧！',
+            '辛苦你了！看著你這麼拼命完成任務的樣子，連我也跟著熱血起來了！接下來我也會全力守護你的努力的！'
           ]
         }
       },
@@ -1353,6 +1745,11 @@
             '恭喜你抵達了新的里程碑呢！這一路上的風景，是不是比出發前更美了喔？',
             '太棒啦，值得為你寫一首慶祝的小詩呢。謝謝你這麼認真地享受這趟旅程喔。',
             '這張卡片就像旅行的紀念郵票一樣珍貴呢，好好收藏起來，我們繼續往前走吧！'
+          ],
+          achievement: [
+            '那哈哈，我就說吧，你果然做得到呢！任務順利完成了，要不要趁現在繞個遠路、吹吹風放鬆一下呀？',
+            '做得真好呀～不疾不徐地把該做的事都完成了呢。有你這麼可靠的夥伴在，感覺再大的困難都能跨過去呢。',
+            '辛苦啦！既然小任務已經圓滿達成，今天就別再給自己太多壓力了，好好享受這份悠閒的成就感吧。'
           ]
         }
       },
@@ -1374,6 +1771,11 @@
             '鏘鏘鏘鏘～新成就解鎖啦！我已經準備好拉炮跟彩帶，幫你辦一場超熱鬧的慶功宴！',
             '太神了吧！你收集成就的速度比魚游得還快耶！我真的超佩服你的啦！',
             '這張卡片交給你囉！以後覺得累的時候，記得回來找我聽笑話充電喔！'
+          ],
+          achievement: [
+            '登登登登——任務達成！看你這麼順利過關，我連準備好要逗你笑的冷笑話都派不上用場了啦，真是太厲害了！',
+            '哇啊，居然這麼快就搞定了？這份專注力簡直無懈可擊嘛！來，現在就露出最燦爛的笑容慶祝一下吧！',
+            '做得好！就算只是小小的一步，能堅持到底的你真的超帥氣的！今天也給你頒發一個『最棒笑容獎』！'
           ]
         }
       },
@@ -1395,6 +1797,11 @@
             '喔耶！！恭喜解鎖新成就！這絕對值得開一場草莓牛奶慶功派對，對吧！',
             '太強了吧你！這麼亮眼的成績，我真想大聲向全世界炫耀你有多努力呢！',
             '這張超棒的紀念卡片收好囉！不管什麼時候，我都會用最陽光的笑容挺你的嘛！'
+          ],
+          achievement: [
+            '嗨，做得漂亮！我就知道你一定沒問題的嘛！任務達成了，現在是不是覺得心情超清爽、超有成就感啊？',
+            '超棒的表現！努力完之後就該好好開心一下對吧？走啦，別再繃著臉了，給自己一個大大的讚吧！',
+            '看到你這麼順利完成任務，連我都被你的活力感染了呢！照這個節奏繼續保持下去，你絕對是最耀眼的那一個！'
           ]
         }
       },
@@ -1591,11 +1998,69 @@
         add(`完整解鎖 ${n} 張推角藝廊大圖 🖼️`, 'study', s => s.stats.galleryCompleted >= n);
       });
 
-      // --- C. 第 200 個終極成就 ---
-      add('終極成就大師 👑（完成前 199 個成就解鎖）', 'study', s => {
+      // --- C. 第 200 個終極成就（方案 A：達成任意 199 個成就即可解鎖終極實體獎品券！） ---
+      add('終極成就大師 👑（達成任意 199 個成就解鎖終極獎品券）', 'study', s => {
         const count = Object.keys(s.unlockedAchievements).filter(k => Number(k) !== 200).length;
         return count >= 199;
       });
+
+      // --- D. #201～#250 進階擴充彩蛋成就（絕不影響原本 #1～#200 進度！） ---
+      add('乖乖記作業：新增第 1 項老師作業 📋', 'daily', s => (s.stats.hwAdded || 0) >= 1);
+      add('聯絡簿小達人：累計新增 5 項老師作業 📒', 'daily', s => (s.stats.hwAdded || 0) >= 5);
+      add('超細心紀錄王：累計新增 15 項老師作業 🗂️', 'daily', s => (s.stats.hwAdded || 0) >= 15);
+      add('老師作業大管家：累計新增 30 項老師作業 📚', 'daily', s => (s.stats.hwAdded || 0) >= 30);
+      add('作業第一發完成！勾選完成 1 項作業 ✅', 'study', s => (s.stats.hwCompleted || 0) >= 1);
+      add('寫作業小快手：累計完成 3 項老師作業 ✏️', 'study', s => (s.stats.hwCompleted || 0) >= 3);
+      add('準時交作業寶寶：累計完成 5 項老師作業 🌟', 'study', s => (s.stats.hwCompleted || 0) >= 5);
+      add('老師最愛的模範生：累計完成 10 項作業 🎀', 'study', s => (s.stats.hwCompleted || 0) >= 10);
+      add('作業收割機：累計完成 15 項老師作業 ✨', 'study', s => (s.stats.hwCompleted || 0) >= 15);
+      add('作業全破達人：累計完成 25 項老師作業 🏆', 'study', s => (s.stats.hwCompleted || 0) >= 25);
+      add('作業征服王者：累計完成 40 項老師作業 👑', 'study', s => (s.stats.hwCompleted || 0) >= 40);
+      add('作業傳說級學霸：累計完成 60 項老師作業 💎', 'study', s => (s.stats.hwCompleted || 0) >= 60);
+
+      add('錯題第一殺！在復仇模式寫對消滅 1 題 🔥', 'study', s => (s.stats.wrongConquered || 0) >= 1);
+      add('錯題剋星起步：累計消滅 3 道錯題 💥', 'study', s => (s.stats.wrongConquered || 0) >= 3);
+      add('越挫越勇：累計消滅 5 道錯題 💪', 'study', s => (s.stats.wrongConquered || 0) >= 5);
+      add('錯題清道夫：累計消滅 10 道錯題 🧹', 'study', s => (s.stats.wrongConquered || 0) >= 10);
+      add('訂正小天才：累計消滅 15 道錯題 ✨', 'study', s => (s.stats.wrongConquered || 0) >= 15);
+      add('弱點全突破：累計消滅 25 道錯題 ⚡', 'study', s => (s.stats.wrongConquered || 0) >= 25);
+      add('考題大魔王剋星：累計消滅 40 道錯題 👑', 'study', s => (s.stats.wrongConquered || 0) >= 40);
+      add('完美訂正傳說：累計消滅 60 道錯題 🌈', 'study', s => (s.stats.wrongConquered || 0) >= 60);
+
+      add('目標鎖定！設定下次段考倒數日期 🎯', 'daily', s => (s.stats.examDateSet || 0) >= 1);
+      add('自我反省小天使：新增 1 則段考進步提醒 💡', 'daily', s => (s.stats.examReminderAdded || 0) >= 1);
+      add('進步筆記本：累計新增 5 則段考進步提醒 📝', 'daily', s => (s.stats.examReminderAdded || 0) >= 5);
+      add('段考必勝宣言：累計新增 10 則段考進步提醒 🔥', 'daily', s => (s.stats.examReminderAdded || 0) >= 10);
+      add('說到做到：勾選達成 1 項段考進步提醒 ⭐', 'study', s => (s.stats.examReminderDone || 0) >= 1);
+      add('實力大躍進：勾選達成 5 項段考進步提醒 🚀', 'study', s => (s.stats.examReminderDone || 0) >= 5);
+
+      add('月曆探險家：第一次切換月份檢視月曆 🗓️', 'daily', s => (s.stats.monthBrowsed || 0) >= 1);
+      add('時光規劃師：累計切換月曆 5 次 ⏳', 'daily', s => (s.stats.monthBrowsed || 0) >= 5);
+      add('點點月曆看行程：從月曆點選日期 5 次 📅', 'daily', s => (s.stats.monthDatePicked || 0) >= 5);
+      add('月曆愛用者：從月曆點選日期 20 次 🌸', 'daily', s => (s.stats.monthDatePicked || 0) >= 20);
+
+      add('呼叫姊姊出題！第一次上傳出題照片 📸', 'daily', s => (s.stats.quizPhotosUploaded || 0) >= 1);
+      add('主動刷題好寶寶：累計上傳 3 張出題照片 📷', 'study', s => (s.stats.quizPhotosUploaded || 0) >= 3);
+      add('考卷攝影大師：累計上傳 10 張出題照片 ✨', 'study', s => (s.stats.quizPhotosUploaded || 0) >= 10);
+      add('網站小幫手：第一次使用問題回報專區 📮', 'daily', s => (s.stats.feedbackSubmitted || 0) >= 1);
+      add('意見回饋達人：累計送出 3 則問題回報 💌', 'daily', s => (s.stats.feedbackSubmitted || 0) >= 3);
+
+      add('哇喔這是什麼🫪！成功解鎖特別大獎勵 👑', 'study', s => !!s.grandRewardUnlocked);
+
+      add('超級黏人粉：累計戳值日生 120 次 💗', 'daily', s => s.stats.pokes >= 120);
+      add('宇宙級戳戳傳說：累計戳值日生 180 次 🌟', 'daily', s => s.stats.pokes >= 180);
+      add('代幣大銀行：累計獲得 300 枚應援代幣 🏦', 'daily', s => s.stats.totalTokensEarned >= 300);
+      add('草莓牛奶富豪榜：累計獲得 500 枚代幣 💎', 'daily', s => s.stats.totalTokensEarned >= 500);
+      add('藝廊方塊達人：累計翻開 150 格藝廊 🧩', 'study', s => s.stats.tilesUnlocked >= 150);
+      add('藝廊超級館長：累計翻開 200 格藝廊 🖼️', 'study', s => s.stats.tilesUnlocked >= 200);
+      add('藝廊收藏大師：完整解鎖 8 張藝廊大圖 🎨', 'study', s => s.stats.galleryCompleted >= 8);
+      add('藝廊全館制霸：完整解鎖 10 張藝廊大圖 🏆', 'study', s => s.stats.galleryCompleted >= 10);
+      add('百段學霸：累計完成 120 個讀書時段 📚', 'study', s => s.stats.studyCompleted >= 120);
+      add('專注之神：番茄鐘專注達標 75 次 🍅', 'study', s => s.stats.pomoCompleted >= 75);
+      add('解題超人：累計答對 400 道題目 ✨', 'study', s => s.stats.totalCorrect >= 400);
+      add('超額收藏家 I：累計解鎖 215 個成就 🎀', 'daily', s => Object.keys(s.unlockedAchievements).length >= 215);
+      add('超額收藏家 II：累計解鎖 235 個成就 💐', 'daily', s => Object.keys(s.unlockedAchievements).length >= 235);
+      add('250 全圖鑑完全制霸神話 👑✨', 'study', s => Object.keys(s.unlockedAchievements).length >= 249);
 
       return list;
     }
@@ -1611,18 +2076,44 @@
 
     function openDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('kv')) {
-            db.createObjectStore('kv');
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(new Error('IndexedDB 開啟逾時'));
           }
-        };
-        req.onsuccess = (e) => {
-          dbInstance = e.target.result;
-          resolve(dbInstance);
-        };
-        req.onerror = (e) => reject(e.target.error);
+        }, 3000);
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv')) {
+              db.createObjectStore('kv');
+            }
+          };
+          req.onsuccess = (e) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = (e) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(e.target.error);
+          };
+          req.onblocked = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(new Error('IndexedDB 被其他分頁鎖定'));
+          };
+        } catch (err) {
+          clearTimeout(timer);
+          reject(err);
+        }
       });
     }
 
@@ -1848,9 +2339,15 @@
       schedules: [], // { id, date, type:'study'|'rest', start, end, title, completed }
       quizResults: {}, // quizId -> { score, total, answers:{} }
       helpRequests: {}, // qId -> { qId, quizId, quizTitle, question, options, answer, explanation, note, status:'pending'|'resolved', adminNote, claimed:false }
+      wrongTracker: {}, // qId -> { qId, quizId, quizTitle, question, options, answer, explanation, wrongCount, conquered, lastWrongAt }
+      homeworks: [], // { id, subject, content, dueDate, completed, rewarded, createdAt }
+      customSubjects: [], // 妹妹自由輸入過的設計科與專業科目記憶清單
+      grandRewardUnlocked: false,
+      grandRewardUnlockedAt: '',
       unlockedAchievements: {}, // achId -> { unlockedAt, charId, quote }
       milestoneShown: {}, // '49':true, '99':true, '149':true, '200':true
       galleryProgress: {}, // imgId -> [tileIndex, ...]
+      galleryProgressByTitle: {}, // imgTitle -> [tileIndex, ...]（標題防遺失備援）
       stats: {
         visits: 0, openedHelp: 0, openedToybox: 0, openedGallery: 0,
         pokes: 0, randomDuty: 0, manualDuty: 0, dutyCharsVisited: ['wendy'],
@@ -1862,7 +2359,10 @@
         lightboxViews: 0, toyboxFiltered: 0, maxDailySched: 0, morningTaskDone: 0, nightTaskDone: 0,
         studyCompleted: 0, restCompleted: 0, quizzesSubmitted: 0, perfectQuizzes: 0,
         totalCorrect: 0, helpRequested: 0, helpUnderstood: 0, revengeWins: 0,
-        tilesUnlocked: 0, galleryCompleted: 0
+        tilesUnlocked: 0, galleryCompleted: 0,
+        hwAdded: 0, hwCompleted: 0, wrongConquered: 0,
+        examDateSet: 0, examReminderAdded: 0, examReminderDone: 0,
+        monthBrowsed: 0, monthDatePicked: 0, quizPhotosUploaded: 0, feedbackSubmitted: 0
       }
     };
 
@@ -1896,7 +2396,30 @@
     let issueReports = [];
     let currentAdminQuizPhotoFilter = 'all';
     let currentAdminFeedbackFilter = 'all';
+    let currentAdminWrongFilter = 'all';
     let pendingFeedbackScreenshot = '';
+
+    // 月曆檢視年月狀態（妹妹端／姊姊端獨立）
+    let sisterMonthYear = new Date().getFullYear();
+    let sisterMonthIndex = new Date().getMonth();
+    let adminMonthYear = new Date().getFullYear();
+    let adminMonthIndex = new Date().getMonth();
+
+    // 段考設定（支援 2～3 天區間）、考試日程（平時小考／術科考／段考各科）與雙端進步提醒
+    let examMeta = { examName: '下次段考', examStartDate: '', examEndDate: '' };
+    let examReminders = [];
+    let examEvents = []; // { id, date, type:'quiz'|'practical'|'midterm', subject, title, author, createdAt }
+    let activeDayModalDate = '';
+    let activeDayModalRole = 'sister';
+
+    // 畫廊特別大獎勵「哇喔這是什麼🫪」（獨立雲端文件，姊姊控制開關）
+    let grandRewardState = {
+      title: '哇喔這是什麼🫪',
+      cost: 50,
+      enabled: false,
+      dataUrl: ''
+    };
+    let cloudListenersStarted = false;
 
     // 番茄鐘狀態（改以系統時間戳記計算，螢幕暗掉也不會少算時間）
     let pomoInterval = null;
@@ -1917,7 +2440,7 @@
     }
 
     /* =====================================================================
-       6-1. Firebase Firestore 雲端即時同步引擎（分集合儲存，避免 1MB 文件上限）
+       6-1. Firebase Firestore 雲端即時同步引擎（含防覆蓋保護 ＆ 藝廊進度聯集合併）
        ===================================================================== */
     const firebaseConfig = {
       apiKey: "AIzaSyBn6zcGksYL6KgSCLvGTstK4yLETrofrq0",
@@ -1934,16 +2457,26 @@
     let cloudGalleryOrder = [];
     let cloudPermissionWarned = false;
 
+    // 防覆蓋保護狀態鎖：在完成首次雲端讀取與合併前，嚴格禁止空白／舊本機資料寫回覆蓋雲端
+    let hasLoadedSisterFromCloud = false;
+    let hasLoadedAdminFromCloud = false;
+    let sisterPendingCloudSync = false;
+    let adminPendingCloudSync = false;
+    let cloudInitialLoadPromise = null;
+    let isEnteringSisterMode = false;
+    let highestCloudTileCount = 0;
+    let highestCloudAchCount = 0;
+
     function setCloudStatus(mode, text) {
       const badge = document.getElementById('cloud-status-badge');
       if (!badge) return;
       badge.textContent = text;
       if (mode === 'ok') {
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold border border-[#86EFAC]';
+        badge.className = 'cursor-pointer text-xs px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold border border-[#86EFAC] hover:opacity-85 transition-opacity';
       } else if (mode === 'error') {
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold border border-rose-300';
+        badge.className = 'cursor-pointer text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 font-bold border border-rose-300 hover:opacity-85 transition-opacity';
       } else {
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A]';
+        badge.className = 'cursor-pointer text-xs px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold border border-[#FDE68A] hover:opacity-85 transition-opacity';
       }
     }
 
@@ -1961,6 +2494,13 @@
       }
     }
 
+    function withTimeout(promise, ms, label = 'timeout') {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' 逾時')), ms))
+      ]);
+    }
+
     function initFirebase() {
       try {
         if (typeof firebase === 'undefined') {
@@ -1971,10 +2511,247 @@
           firebase.initializeApp(firebaseConfig);
         }
         fsDb = firebase.firestore();
+        // 開啟長輪詢相容模式，解決家用 Wi-Fi / iOS Safari 一直卡在「連線雲端中」的問題
+        try {
+          fsDb.settings({ experimentalForceLongPolling: true, useFetchStreams: false });
+        } catch (e1) {
+          try { fsDb.settings({ experimentalAutoDetectLongPolling: true }); } catch (e2) {}
+        }
         setCloudStatus('syncing', '🔄 連線雲端中...');
       } catch (err) {
         handleCloudError(err, 'initFirebase');
       }
+    }
+
+    async function manualCloudReconnect() {
+      showToast('🔄 正在重新連線雲端並安全合併進度...');
+      setCloudStatus('syncing', '🔄 重新連線中...');
+      if (!fsDb) initFirebase();
+      cloudInitialLoadPromise = loadFromCloudOnce();
+      await cloudInitialLoadPromise;
+      startCloudListeners();
+    }
+
+    // --- 藝廊進度聯集合併與防遺失引擎（只增不減） ---
+    function countTotalUnlockedGalleryTiles(gp) {
+      if (!gp || typeof gp !== 'object') return 0;
+      let total = 0;
+      Object.values(gp).forEach(arr => {
+        if (Array.isArray(arr)) {
+          total += new Set(arr.map(Number).filter(n => Number.isInteger(n) && n >= 0)).size;
+        }
+      });
+      return total;
+    }
+
+    function mergeGalleryProgressUnion(gpA, gpB) {
+      const merged = {};
+      const keys = new Set([
+        ...Object.keys(gpA && typeof gpA === 'object' ? gpA : {}),
+        ...Object.keys(gpB && typeof gpB === 'object' ? gpB : {})
+      ]);
+      keys.forEach(k => {
+        const arrA = Array.isArray(gpA && gpA[k]) ? gpA[k] : [];
+        const arrB = Array.isArray(gpB && gpB[k]) ? gpB[k] : [];
+        const set = new Set([...arrA, ...arrB].map(Number).filter(n => Number.isInteger(n) && n >= 0));
+        if (set.size > 0) {
+          merged[k] = Array.from(set).sort((a, b) => a - b);
+        }
+      });
+      return merged;
+    }
+
+    function reconcileGalleryProgressWithImages() {
+      if (!sisterState.galleryProgress || typeof sisterState.galleryProgress !== 'object') {
+        sisterState.galleryProgress = {};
+      }
+      if (!sisterState.galleryProgressByTitle || typeof sisterState.galleryProgressByTitle !== 'object') {
+        sisterState.galleryProgressByTitle = {};
+      }
+
+      const imgs = adminState.galleryImages || [];
+      let changed = false;
+
+      // 統計標題是否唯一，避免重複標題誤配
+      const titleCount = {};
+      imgs.forEach(img => {
+        const t = String(img.title || '').trim();
+        if (t) titleCount[t] = (titleCount[t] || 0) + 1;
+      });
+
+      imgs.forEach(img => {
+        if (!img || !img.id) return;
+        const t = String(img.title || '').trim();
+        const byId = Array.isArray(sisterState.galleryProgress[img.id]) ? sisterState.galleryProgress[img.id] : [];
+        const byTitle = (t && titleCount[t] === 1 && Array.isArray(sisterState.galleryProgressByTitle[t]))
+          ? sisterState.galleryProgressByTitle[t]
+          : [];
+        const union = Array.from(new Set([...byId, ...byTitle].map(Number).filter(n => Number.isInteger(n) && n >= 0))).sort((a, b) => a - b);
+
+        if (union.length > 0) {
+          if (union.length !== byId.length) {
+            sisterState.galleryProgress[img.id] = union;
+            changed = true;
+          }
+          if (t && titleCount[t] === 1) {
+            const prevTitleArr = Array.isArray(sisterState.galleryProgressByTitle[t]) ? sisterState.galleryProgressByTitle[t] : [];
+            if (union.length !== prevTitleArr.length) {
+              sisterState.galleryProgressByTitle[t] = union;
+              changed = true;
+            }
+          }
+        }
+      });
+
+      const totalUniqueTiles = countTotalUnlockedGalleryTiles(sisterState.galleryProgress);
+      if (sisterState.stats && totalUniqueTiles > (sisterState.stats.tilesUnlocked || 0)) {
+        sisterState.stats.tilesUnlocked = totalUniqueTiles;
+      }
+      return changed;
+    }
+
+    function mergeArrayById(localArr, incomingArr, incomingPreferred = true) {
+      const map = new Map();
+      const first = incomingPreferred ? (localArr || []) : (incomingArr || []);
+      const second = incomingPreferred ? (incomingArr || []) : (localArr || []);
+      first.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      second.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      return Array.from(map.values());
+    }
+
+    function mergeIncomingSisterState(incoming, opts = {}) {
+      if (!incoming || typeof incoming !== 'object') return false;
+      const mode = opts.mode || 'snapshot'; // 'local' | 'initialCloud' | 'snapshot' | 'import'
+
+      const prevTiles = countTotalUnlockedGalleryTiles(sisterState.galleryProgress);
+      const prevAchCount = Object.keys(sisterState.unlockedAchievements || {}).length;
+
+      // 1. 藝廊進度：一律聯集合併（只增不減，絕對不遺失任何已翻開格數）
+      const mergedGP = mergeGalleryProgressUnion(sisterState.galleryProgress, incoming.galleryProgress);
+      const mergedGPByTitle = mergeGalleryProgressUnion(sisterState.galleryProgressByTitle, incoming.galleryProgressByTitle);
+
+      // 2. 成就與慶典紀錄：一律聯集合併（已達成成就永不倒退）
+      const mergedAch = {
+        ...(sisterState.unlockedAchievements || {}),
+        ...(incoming.unlockedAchievements || {})
+      };
+      const mergedMilestones = {
+        ...(sisterState.milestoneShown || {}),
+        ...(incoming.milestoneShown || {})
+      };
+
+      // 3. 測驗、求助與錯題追蹤合併
+      const mergedQuizResults = {
+        ...(sisterState.quizResults || {}),
+        ...(incoming.quizResults || {})
+      };
+
+      const mergedHelp = { ...(sisterState.helpRequests || {}) };
+      Object.entries(incoming.helpRequests || {}).forEach(([qId, incH]) => {
+        const curH = mergedHelp[qId];
+        if (!curH) {
+          mergedHelp[qId] = incH;
+        } else {
+          mergedHelp[qId] = {
+            ...curH,
+            ...incH,
+            claimed: !!curH.claimed || !!incH.claimed,
+            status: (curH.status === 'resolved' || incH.status === 'resolved') ? 'resolved' : (incH.status || curH.status)
+          };
+        }
+      });
+
+      const mergedWrongs = { ...(sisterState.wrongTracker || {}) };
+      Object.entries(incoming.wrongTracker || {}).forEach(([qId, incW]) => {
+        const curW = mergedWrongs[qId];
+        if (!curW) {
+          mergedWrongs[qId] = incW;
+        } else {
+          mergedWrongs[qId] = {
+            ...curW,
+            ...incW,
+            wrongCount: Math.max(Number(curW.wrongCount) || 0, Number(incW.wrongCount) || 0)
+          };
+        }
+      });
+
+      // 4. 統計數據：單調計數取最大值，陣列取聯集
+      const curStats = sisterState.stats || {};
+      const incStats = incoming.stats || {};
+      const mergedStats = { ...curStats };
+      const allStatKeys = new Set([...Object.keys(curStats), ...Object.keys(incStats)]);
+      allStatKeys.forEach(k => {
+        if (k === 'loginDays' || k === 'dutyCharsVisited') {
+          const a = Array.isArray(curStats[k]) ? curStats[k] : [];
+          const b = Array.isArray(incStats[k]) ? incStats[k] : [];
+          mergedStats[k] = Array.from(new Set([...a, ...b]));
+        } else if (typeof curStats[k] === 'number' || typeof incStats[k] === 'number') {
+          mergedStats[k] = Math.max(Number(curStats[k]) || 0, Number(incStats[k]) || 0);
+        } else if (incStats[k] !== undefined) {
+          mergedStats[k] = incStats[k];
+        }
+      });
+
+      // 5. 行程與作業：初次載入或匯入時聯集合併以防離線新增遺失；即時監聽時以雲端最新清單為準以支援跨裝置刪除
+      const mergedSchedules = (mode === 'initialCloud' || mode === 'import')
+        ? mergeArrayById(sisterState.schedules, incoming.schedules, true)
+        : (Array.isArray(incoming.schedules) ? incoming.schedules : (sisterState.schedules || []));
+
+      const mergedHomeworks = (mode === 'initialCloud' || mode === 'import')
+        ? mergeArrayById(sisterState.homeworks, incoming.homeworks, true)
+        : (Array.isArray(incoming.homeworks) ? incoming.homeworks : (sisterState.homeworks || []));
+
+      const mergedSubjects = Array.from(new Set([
+        ...(Array.isArray(sisterState.customSubjects) ? sisterState.customSubjects : []),
+        ...(Array.isArray(incoming.customSubjects) ? incoming.customSubjects : [])
+      ]));
+
+      const mergedBalanceDates = Array.from(new Set([
+        ...(Array.isArray(sisterState.balanceBonusDates) ? sisterState.balanceBonusDates : []),
+        ...(Array.isArray(incoming.balanceBonusDates) ? incoming.balanceBonusDates : [])
+      ]));
+
+      const incomingTileCount = countTotalUnlockedGalleryTiles(incoming.galleryProgress);
+      const mergedTileCount = countTotalUnlockedGalleryTiles(mergedGP);
+      const incomingAchCount = Object.keys(incoming.unlockedAchievements || {}).length;
+      const mergedAchCount = Object.keys(mergedAch).length;
+
+      // 判斷本機是否有雲端尚未擁有的離線進度（例如離線時翻開的方塊或解鎖的成就）
+      const localHadExtraProgress = (mode === 'initialCloud') && (
+        mergedTileCount > incomingTileCount ||
+        mergedAchCount > incomingAchCount ||
+        mergedSchedules.length > (incoming.schedules || []).length ||
+        mergedHomeworks.length > (incoming.homeworks || []).length
+      );
+
+      sisterState = {
+        ...sisterState,
+        ...incoming,
+        galleryProgress: mergedGP,
+        galleryProgressByTitle: mergedGPByTitle,
+        unlockedAchievements: mergedAch,
+        milestoneShown: mergedMilestones,
+        grandRewardUnlocked: !!sisterState.grandRewardUnlocked || !!incoming.grandRewardUnlocked,
+        grandRewardUnlockedAt: incoming.grandRewardUnlockedAt || sisterState.grandRewardUnlockedAt || '',
+        quizResults: mergedQuizResults,
+        helpRequests: mergedHelp,
+        wrongTracker: mergedWrongs,
+        schedules: mergedSchedules,
+        homeworks: mergedHomeworks,
+        customSubjects: mergedSubjects,
+        balanceBonusDates: mergedBalanceDates,
+        stats: mergedStats
+      };
+
+      reconcileGalleryProgressWithImages();
+
+      if (mode === 'initialCloud' || mode === 'snapshot') {
+        highestCloudTileCount = Math.max(highestCloudTileCount, incomingTileCount, countTotalUnlockedGalleryTiles(sisterState.galleryProgress));
+        highestCloudAchCount = Math.max(highestCloudAchCount, incomingAchCount, Object.keys(sisterState.unlockedAchievements || {}).length);
+      }
+
+      // 若本次合併保留了本機的離線新進度（比雲端多），回傳 true 讓系統把聯集結果寫回雲端
+      return localHadExtraProgress || (prevTiles > incomingTileCount) || (prevAchCount > incomingAchCount);
     }
 
     function applyResolvedHelpToSister() {
@@ -1990,9 +2767,14 @@
     function refreshCurrentViewUI() {
       updateTopNav();
       updateAdminNotificationBadges();
+      renderSubjectSuggestions();
       if (currentRole === 'sister' && !isAdminMode) {
         renderDutyBoard();
+        renderSisterMonthCalendar();
         renderCalendar();
+        renderSisterHomeworks();
+        renderSisterExamEvents();
+        renderSisterExamPanel();
         renderQuizPackList();
         renderSisterQuizPhotos();
         if (currentSisterTab === 'toybox') renderToybox();
@@ -2004,10 +2786,21 @@
           renderAdminPublishedQuizzes();
           renderAdminQuizPhotos();
         }
-        if (currentAdminTab === 'help-board') renderAdminHelpBoard();
-        if (currentAdminTab === 'calendar-view') renderAdminCalendar();
+        if (currentAdminTab === 'help-board') {
+          renderAdminHelpBoard();
+          renderAdminWrongBoard();
+        }
+        if (currentAdminTab === 'calendar-view') {
+          renderAdminCalendar();
+          renderAdminExamEvents();
+          renderAdminHomeworks();
+          renderAdminExamPanel();
+        }
         if (currentAdminTab === 'avatars') renderAdminAvatars();
-        if (currentAdminTab === 'gallery-admin') renderAdminGallery();
+        if (currentAdminTab === 'gallery-admin') {
+          renderAdminGrandReward();
+          renderAdminGallery();
+        }
         if (currentAdminTab === 'feedback-admin') renderAdminFeedbackList();
       }
     }
@@ -2019,13 +2812,33 @@
         await dbSet('adminState', adminState);
         await dbSet('quizPhotoRequests', quizPhotoRequests);
         await dbSet('issueReports', issueReports);
+        await dbSet('examMeta', examMeta);
+        await dbSet('examReminders', examReminders);
+        await dbSet('examEvents', examEvents);
+        await dbSet('grandRewardState', grandRewardState);
       } catch (err) {
         console.error('儲存至 IndexedDB 失敗:', err);
       }
     }
 
-    async function syncSisterToCloud() {
+    async function syncSisterToCloud(forceOverwrite = false) {
       if (!fsDb) return;
+      // 防覆蓋保護 1：未完成首次雲端讀取前，嚴格禁止寫入覆蓋雲端，改為待同步佇列
+      if (!forceOverwrite && !hasLoadedSisterFromCloud) {
+        sisterPendingCloudSync = true;
+        return;
+      }
+
+      // 防覆蓋保護 2：防止異常空白狀態覆蓋掉已知有進度的雲端藝廊或成就
+      reconcileGalleryProgressWithImages();
+      const curTiles = countTotalUnlockedGalleryTiles(sisterState.galleryProgress);
+      const curAchs = Object.keys(sisterState.unlockedAchievements || {}).length;
+      if (!forceOverwrite && ((highestCloudTileCount > 0 && curTiles < highestCloudTileCount) || (highestCloudAchCount > 0 && curAchs < highestCloudAchCount))) {
+        console.warn('防覆蓋保護觸發：阻擋進度倒退寫入雲端', { curTiles, highestCloudTileCount, curAchs, highestCloudAchCount });
+        sisterPendingCloudSync = true;
+        return;
+      }
+
       try {
         setCloudStatus('syncing', '🔄 雲端同步中...');
         await fsDb.collection('appState').doc('sister').set({
@@ -2033,14 +2846,22 @@
           updatedAt: Date.now(),
           clientId: MY_CLIENT_ID
         });
+        highestCloudTileCount = Math.max(highestCloudTileCount, curTiles);
+        highestCloudAchCount = Math.max(highestCloudAchCount, curAchs);
+        sisterPendingCloudSync = false;
         setCloudStatus('ok', '☁️ 雲端即時同步中');
       } catch (err) {
+        sisterPendingCloudSync = true;
         handleCloudError(err, 'syncSisterToCloud');
       }
     }
 
-    async function syncAdminCoreToCloud() {
+    async function syncAdminCoreToCloud(forceOverwrite = false) {
       if (!fsDb) return;
+      if (!forceOverwrite && !hasLoadedAdminFromCloud) {
+        adminPendingCloudSync = true;
+        return;
+      }
       try {
         setCloudStatus('syncing', '🔄 雲端同步中...');
         cloudGalleryOrder = adminState.galleryImages.map(g => g.id);
@@ -2052,8 +2873,10 @@
           updatedAt: Date.now(),
           clientId: MY_CLIENT_ID
         });
+        adminPendingCloudSync = false;
         setCloudStatus('ok', '☁️ 雲端即時同步中');
       } catch (err) {
+        adminPendingCloudSync = true;
         handleCloudError(err, 'syncAdminCoreToCloud');
       }
     }
@@ -2135,20 +2958,27 @@
 
     async function loadFromCloudOnce() {
       if (!fsDb) return;
+      // 第一階段：快速載入輕量核心資料（10 秒逾時保護，避免家用 Wi-Fi 或圖片過大卡死連線徽章）
       try {
-        const [sisterDoc, adminDoc, avatarSnap, gallerySnap, quizPhotoSnap, reportSnap] = await Promise.all([
-          fsDb.collection('appState').doc('sister').get(),
-          fsDb.collection('appState').doc('adminCore').get(),
-          fsDb.collection('avatars').get(),
-          fsDb.collection('galleryImages').get(),
-          fsDb.collection('quizPhotoRequests').get(),
-          fsDb.collection('issueReports').get()
-        ]);
+        const [sisterDoc, adminDoc, examMetaDoc, examRemSnap, examEvSnap, reportSnap] = await withTimeout(
+          Promise.all([
+            fsDb.collection('appState').doc('sister').get(),
+            fsDb.collection('appState').doc('adminCore').get(),
+            fsDb.collection('appState').doc('examMeta').get(),
+            fsDb.collection('examReminders').get(),
+            fsDb.collection('examEvents').get(),
+            fsDb.collection('issueReports').get()
+          ]),
+          10000,
+          '雲端核心同步'
+        );
 
+        let shouldPushMergedSister = false;
         if (sisterDoc.exists && sisterDoc.data() && sisterDoc.data().data) {
-          const incoming = sisterDoc.data().data;
-          sisterState = { ...sisterState, ...incoming, stats: { ...sisterState.stats, ...(incoming.stats || {}) } };
+          shouldPushMergedSister = mergeIncomingSisterState(sisterDoc.data().data, { mode: 'initialCloud' });
         }
+        hasLoadedSisterFromCloud = true;
+
         if (adminDoc.exists && adminDoc.data()) {
           const d = adminDoc.data();
           if (Array.isArray(d.quizzes) && d.quizzes.length > 0) adminState.quizzes = d.quizzes;
@@ -2156,39 +2986,26 @@
           if (d.rewardVoucher) adminState.rewardVoucher = d.rewardVoucher;
           if (Array.isArray(d.galleryOrder)) cloudGalleryOrder = d.galleryOrder;
         }
-        if (!avatarSnap.empty) {
-          const cloudAvatars = {};
-          avatarSnap.forEach(doc => {
-            const d = doc.data();
-            if (d && d.dataUrl) cloudAvatars[doc.id] = d.dataUrl;
-          });
-          adminState.avatars = cloudAvatars;
+        hasLoadedAdminFromCloud = true;
+
+        if (examMetaDoc.exists && examMetaDoc.data()) {
+          examMeta = normalizeExamMeta(examMetaDoc.data());
         }
-        if (!gallerySnap.empty) {
-          const cloudGallery = [];
-          gallerySnap.forEach(doc => {
-            const d = doc.data();
-            if (d && d.dataUrl) {
-              cloudGallery.push({
-                id: d.id || doc.id,
-                title: d.title || '推角美圖',
-                gridSize: d.gridSize || 4,
-                dataUrl: d.dataUrl,
-                order: d.order ?? 9999
-              });
-            }
-          });
-          if (cloudGallery.length > 0) {
-            adminState.galleryImages = sortGalleryByOrder(cloudGallery);
-          }
-        }
-        if (quizPhotoSnap) {
+        if (examRemSnap) {
           const list = [];
-          quizPhotoSnap.forEach(doc => {
+          examRemSnap.forEach(doc => {
             const d = doc.data();
-            if (d && d.dataUrl) list.push({ ...d, id: d.id || doc.id });
+            if (d && d.text) list.push({ ...d, id: d.id || doc.id });
           });
-          quizPhotoRequests = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          examReminders = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+        if (examEvSnap) {
+          const list = [];
+          examEvSnap.forEach(doc => {
+            const d = doc.data();
+            if (d && (d.title || d.subject)) list.push({ ...d, id: d.id || doc.id });
+          });
+          examEvents = list.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
         }
         if (reportSnap) {
           const list = [];
@@ -2200,32 +3017,134 @@
         }
 
         applyResolvedHelpToSister();
+        reconcileGalleryProgressWithImages();
         await saveLocalOnly();
         setCloudStatus('ok', '☁️ 雲端即時同步中');
         refreshCurrentViewUI();
+
+        // 若本機有尚未上傳的離線進度（如翻開的藝廊方塊），完成聯集合併後安全補傳回雲端
+        if ((sisterPendingCloudSync || shouldPushMergedSister) && !isAdminMode) {
+          await syncSisterToCloud();
+        }
+        if (adminPendingCloudSync && isAdminMode && sisterUnlocked) {
+          await syncAdminCoreToCloud();
+        }
       } catch (err) {
-        handleCloudError(err, 'loadFromCloudOnce');
+        handleCloudError(err, 'loadCoreFromCloud');
       }
+
+      // 第二階段：背景獨立下載圖片集合（任何單一圖庫較慢都不會卡住主畫面）
+      loadCloudMediaInBackground();
+    }
+
+    async function loadCloudMediaInBackground() {
+      if (!fsDb) return;
+      const tasks = [
+        // 頭像
+        (async () => {
+          try {
+            const avatarSnap = await withTimeout(fsDb.collection('avatars').get(), 20000, '頭像同步');
+            if (!avatarSnap.empty) {
+              const cloudAvatars = {};
+              avatarSnap.forEach(doc => {
+                const d = doc.data();
+                if (d && d.dataUrl) cloudAvatars[doc.id] = d.dataUrl;
+              });
+              adminState.avatars = cloudAvatars;
+              await saveLocalOnly();
+              refreshCurrentViewUI();
+            }
+          } catch (e) { console.warn('背景載入頭像略過:', e); }
+        })(),
+        // 藝廊圖
+        (async () => {
+          try {
+            const gallerySnap = await withTimeout(fsDb.collection('galleryImages').get(), 25000, '藝廊同步');
+            if (!gallerySnap.empty) {
+              const cloudGallery = [];
+              gallerySnap.forEach(doc => {
+                const d = doc.data();
+                if (d && d.dataUrl) {
+                  cloudGallery.push({
+                    id: d.id || doc.id,
+                    title: d.title || '推角美圖',
+                    gridSize: d.gridSize || 4,
+                    dataUrl: d.dataUrl,
+                    order: d.order ?? 9999
+                  });
+                }
+              });
+              if (cloudGallery.length > 0) {
+                adminState.galleryImages = sortGalleryByOrder(cloudGallery);
+                reconcileGalleryProgressWithImages();
+                await saveLocalOnly();
+                refreshCurrentViewUI();
+              }
+            }
+          } catch (e) { console.warn('背景載入藝廊略過:', e); }
+        })(),
+        // 特別大獎勵「哇喔這是什麼🫪」
+        (async () => {
+          try {
+            const grDoc = await withTimeout(fsDb.collection('appState').doc('grandReward').get(), 20000, '大獎勵同步');
+            if (grDoc.exists && grDoc.data()) {
+              const d = grDoc.data();
+              grandRewardState = {
+                title: d.title || '哇喔這是什麼🫪',
+                cost: Number(d.cost) > 0 ? Number(d.cost) : 50,
+                enabled: !!d.enabled,
+                dataUrl: d.dataUrl || ''
+              };
+              await saveLocalOnly();
+              refreshCurrentViewUI();
+            }
+          } catch (e) { console.warn('背景載入大獎勵略過:', e); }
+        })(),
+        // 出題照片
+        (async () => {
+          try {
+            const quizPhotoSnap = await withTimeout(fsDb.collection('quizPhotoRequests').get(), 20000, '出題照片同步');
+            if (quizPhotoSnap) {
+              const list = [];
+              quizPhotoSnap.forEach(doc => {
+                const d = doc.data();
+                if (d && d.dataUrl) list.push({ ...d, id: d.id || doc.id });
+              });
+              quizPhotoRequests = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              await saveLocalOnly();
+              refreshCurrentViewUI();
+            }
+          } catch (e) { console.warn('背景載入出題照片略過:', e); }
+        })()
+      ];
+      await Promise.allSettled(tasks);
     }
 
     function startCloudListeners() {
-      if (!fsDb) return;
+      if (!fsDb || cloudListenersStarted) return;
+      cloudListenersStarted = true;
 
-      // 1. 監聽妹妹進度
+      // 1. 監聽妹妹進度（強制走聯集合併，藝廊進度與成就永不消失）
       fsDb.collection('appState').doc('sister').onSnapshot(async (doc) => {
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+        const wasLoaded = hasLoadedSisterFromCloud;
+        hasLoadedSisterFromCloud = true;
         if (!doc.exists) return;
         const payload = doc.data();
         if (!payload || !payload.data || payload.clientId === MY_CLIENT_ID) return;
-        const incoming = payload.data;
-        sisterState = { ...sisterState, ...incoming, stats: { ...sisterState.stats, ...(incoming.stats || {}) } };
+        const needsPush = mergeIncomingSisterState(payload.data, { mode: wasLoaded ? 'snapshot' : 'initialCloud' });
         applyResolvedHelpToSister();
         await saveLocalOnly();
-        setCloudStatus('ok', '☁️ 雲端即時同步中');
         refreshCurrentViewUI();
+        if ((sisterPendingCloudSync || needsPush) && currentRole === 'sister' && !isAdminMode) {
+          await syncSisterToCloud();
+        }
       }, err => handleCloudError(err, 'listenSister'));
 
       // 2. 監聽姊姊核心資料（題庫、已解決錯題、獎品券、藝廊排序）
       fsDb.collection('appState').doc('adminCore').onSnapshot(async (doc) => {
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+        hasLoadedAdminFromCloud = true;
         if (!doc.exists) return;
         const d = doc.data();
         if (!d || d.clientId === MY_CLIENT_ID) return;
@@ -2237,8 +3156,8 @@
           adminState.galleryImages = sortGalleryByOrder(adminState.galleryImages);
         }
         applyResolvedHelpToSister();
+        reconcileGalleryProgressWithImages();
         await saveLocalOnly();
-        setCloudStatus('ok', '☁️ 雲端即時同步中');
         refreshCurrentViewUI();
       }, err => handleCloudError(err, 'listenAdminCore'));
 
@@ -2273,6 +3192,7 @@
         });
         if (cloudGallery.length > 0) {
           adminState.galleryImages = sortGalleryByOrder(cloudGallery);
+          reconcileGalleryProgressWithImages();
           await saveLocalOnly();
           refreshCurrentViewUI();
         }
@@ -2301,23 +3221,72 @@
         await saveLocalOnly();
         refreshCurrentViewUI();
       }, err => handleCloudError(err, 'listenIssueReports'));
+
+      // 7. 監聽下次段考日期區間與名稱
+      fsDb.collection('appState').doc('examMeta').onSnapshot(async (doc) => {
+        if (!doc.exists) return;
+        const d = doc.data();
+        if (!d || d.clientId === MY_CLIENT_ID) return;
+        examMeta = normalizeExamMeta(d);
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenExamMeta'));
+
+      // 8. 監聽段考進步提醒集合（妹妹與姊姊皆可新增）
+      fsDb.collection('examReminders').onSnapshot(async (snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && d.text) list.push({ ...d, id: d.id || doc.id });
+        });
+        examReminders = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenExamReminders'));
+
+      // 9. 監聽畫廊特別大獎勵「哇喔這是什麼🫪」
+      fsDb.collection('appState').doc('grandReward').onSnapshot(async (doc) => {
+        if (!doc.exists) return;
+        const d = doc.data();
+        if (!d || d.clientId === MY_CLIENT_ID) return;
+        grandRewardState = {
+          title: d.title || '哇喔這是什麼🫪',
+          cost: Number(d.cost) > 0 ? Number(d.cost) : 50,
+          enabled: !!d.enabled,
+          dataUrl: d.dataUrl || ''
+        };
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenGrandReward'));
+
+      // 10. 監聽考試日程集合（平時小考／術科考／段考各科）
+      fsDb.collection('examEvents').onSnapshot(async (snap) => {
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && (d.title || d.subject)) list.push({ ...d, id: d.id || doc.id });
+        });
+        examEvents = list.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+        await saveLocalOnly();
+        refreshCurrentViewUI();
+      }, err => handleCloudError(err, 'listenExamEvents'));
     }
 
-    async function saveAllData(scope = 'auto') {
+    async function saveAllData(scope = 'auto', forceOverwrite = false) {
       await saveLocalOnly();
       if (!fsDb) return;
       if (scope === 'sister') {
-        await syncSisterToCloud();
+        await syncSisterToCloud(forceOverwrite);
       } else if (scope === 'adminCore') {
-        await syncAdminCoreToCloud();
+        await syncAdminCoreToCloud(forceOverwrite);
       } else if (scope === 'both') {
-        await Promise.all([syncSisterToCloud(), syncAdminCoreToCloud()]);
+        await Promise.all([syncSisterToCloud(forceOverwrite), syncAdminCoreToCloud(forceOverwrite)]);
       } else {
         // auto：嚴格分流，避免姊姊端覆蓋妹妹進度，也避免妹妹端覆蓋姊姊題庫
         if (isAdminMode && sisterUnlocked) {
-          await syncAdminCoreToCloud();
+          await syncAdminCoreToCloud(forceOverwrite);
         } else if (currentRole === 'sister') {
-          await syncSisterToCloud();
+          await syncSisterToCloud(forceOverwrite);
         }
       }
     }
@@ -2329,8 +3298,12 @@
         const savedAdmin = await dbGet('adminState');
         const savedQuizPhotos = await dbGet('quizPhotoRequests');
         const savedReports = await dbGet('issueReports');
+        const savedExamMeta = await dbGet('examMeta');
+        const savedExamReminders = await dbGet('examReminders');
+        const savedExamEvents = await dbGet('examEvents');
+        const savedGrandReward = await dbGet('grandRewardState');
         if (savedSister) {
-          sisterState = { ...sisterState, ...savedSister, stats: { ...sisterState.stats, ...(savedSister.stats || {}) } };
+          mergeIncomingSisterState(savedSister, { mode: 'local' });
         }
         if (savedAdmin) {
           adminState = { ...adminState, ...savedAdmin };
@@ -2340,6 +3313,18 @@
         }
         if (Array.isArray(savedReports)) {
           issueReports = savedReports;
+        }
+        if (savedExamMeta) {
+          examMeta = normalizeExamMeta(savedExamMeta);
+        }
+        if (Array.isArray(savedExamReminders)) {
+          examReminders = savedExamReminders;
+        }
+        if (Array.isArray(savedExamEvents)) {
+          examEvents = savedExamEvents;
+        }
+        if (savedGrandReward) {
+          grandRewardState = { ...grandRewardState, ...savedGrandReward };
         }
       } catch (err) {
         console.warn('IndexedDB 讀取失敗，改用本機預設狀態啟動：', err);
@@ -2359,6 +3344,7 @@
           if (!existingIds.has(item.id)) adminState.galleryImages.push(item);
         });
       }
+      reconcileGalleryProgressWithImages();
     }
 
     function recordVisitAndDailyCheckin() {
@@ -2393,14 +3379,21 @@
       const today = getTodayStr();
       document.getElementById('today-date-display').textContent = today;
       document.getElementById('calendar-date-picker').value = today;
+      const hwDue = document.getElementById('hw-due-date');
+      if (hwDue) hwDue.value = today;
+      const evDate = document.getElementById('exam-ev-date');
+      if (evDate) evDate.value = today;
+      const adminEvDate = document.getElementById('admin-exam-ev-date');
+      if (adminEvDate) adminEvDate.value = today;
+      renderSubjectSuggestions();
 
       // 初始停留在身分選擇畫面，不自動執行妹妹簽到或觸發成就
       applyRoleUI();
 
-      // 啟動 Firebase 雲端同步（不阻擋初始畫面按鈕互動）
+      // 啟動 Firebase 雲端同步（先啟動核心讀取 Promise，並開啟即時監聽）
       initFirebase();
-      await loadFromCloudOnce();
       startCloudListeners();
+      cloudInitialLoadPromise = loadFromCloudOnce();
     });
 
     /* =====================================================================
@@ -2453,7 +3446,7 @@
       if (gTok) gTok.textContent = sisterState.tokens;
 
       const unlockedCount = Object.keys(sisterState.unlockedAchievements).length;
-      document.getElementById('nav-ach-count').textContent = `${unlockedCount} / 200`;
+      document.getElementById('nav-ach-count').textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
 
       // 未領獎的已講解錯題提示
       const claimable = Object.values(sisterState.helpRequests).filter(h => h.status === 'resolved' && !h.claimed).length;
@@ -2547,25 +3540,48 @@
     /* =====================================================================
        8. 雙端切換、防暴雷密碼鎖 & 使用說明
        ===================================================================== */
-    function enterSisterMode() {
-      currentRole = 'sister';
-      isAdminMode = false;
-      sisterUnlocked = false;
-      closeModal('help-modal');
+    async function enterSisterMode() {
+      if (isEnteringSisterMode) return;
+      isEnteringSisterMode = true;
+      try {
+        // 防覆蓋保護：若尚未從雲端讀完最新進度，先等待雲端同步完成再進入妹妹端，避免空白資料覆蓋雲端
+        if (fsDb && !hasLoadedSisterFromCloud && cloudInitialLoadPromise) {
+          showToast('☁️ 正在同步雲端最新進度，請稍候 1 秒...');
+          try {
+            await withTimeout(cloudInitialLoadPromise, 6500, '等待雲端初始讀取');
+          } catch (e) {
+            console.warn('雲端初始讀取尚未完成，將以防覆蓋保護模式先進入本機介面');
+          }
+        }
 
-      if (!sisterSessionCheckedIn) {
-        sisterSessionCheckedIn = true;
-        recordVisitAndDailyCheckin();
+        currentRole = 'sister';
+        isAdminMode = false;
+        sisterUnlocked = false;
+        closeModal('help-modal');
+
+        reconcileGalleryProgressWithImages();
+
+        if (!sisterSessionCheckedIn) {
+          sisterSessionCheckedIn = true;
+          recordVisitAndDailyCheckin();
+        }
+
+        applyRoleUI();
+        updateTopNav();
+        renderDutyBoard();
+        renderSubjectSuggestions();
+        renderSisterMonthCalendar();
+        renderCalendar();
+        renderSisterHomeworks();
+        renderSisterExamEvents();
+        renderSisterExamPanel();
+        renderQuizPackList();
+        switchSisterTab(currentSisterTab || 'dashboard');
+        checkAchievements();
+        saveAllData();
+      } finally {
+        isEnteringSisterMode = false;
       }
-
-      applyRoleUI();
-      updateTopNav();
-      renderDutyBoard();
-      renderCalendar();
-      renderQuizPackList();
-      switchSisterTab(currentSisterTab || 'dashboard');
-      checkAchievements();
-      saveAllData();
     }
 
     function openAdminPasswordModal() {
@@ -2600,7 +3616,12 @@
         applyRoleUI();
         updateTopNav();
         renderDutyBoard();
+        renderSubjectSuggestions();
+        renderSisterMonthCalendar();
         renderCalendar();
+        renderSisterHomeworks();
+        renderSisterExamEvents();
+        renderSisterExamPanel();
         renderQuizPackList();
         switchSisterTab(currentSisterTab || 'dashboard');
         showToast('已切回妹妹端，姊姊後台密碼鎖已自動重新上鎖 🔒');
@@ -2880,15 +3901,29 @@
       }
     }
 
+    function onSisterDatePickerChange() {
+      const val = document.getElementById('calendar-date-picker').value || getTodayStr();
+      const [y, m] = val.split('-').map(Number);
+      if (y && m) {
+        sisterMonthYear = y;
+        sisterMonthIndex = m - 1;
+      }
+      renderSisterMonthCalendar();
+      renderCalendar();
+    }
+
     function shiftCalendarDate(delta) {
       const picker = document.getElementById('calendar-date-picker');
-      const d = new Date(picker.value || getTodayStr());
-      d.setDate(d.getDate() + delta);
+      const parts = (picker.value || getTodayStr()).split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2] + delta);
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       picker.value = `${y}-${m}-${day}`;
+      sisterMonthYear = y;
+      sisterMonthIndex = d.getMonth();
       sisterState.stats.dateSwitched++;
+      renderSisterMonthCalendar();
       renderCalendar();
       checkAchievements();
       saveAllData();
@@ -2932,6 +3967,7 @@
         showToast(type === 'study' ? '📚 已加入讀書時段，一起加油！' : '☕ 已加入休息時段，懂得勞逸結合最棒了！');
       }
 
+      renderSisterMonthCalendar();
       renderCalendar();
       checkAchievements();
       saveAllData();
@@ -2961,6 +3997,7 @@
     function deleteScheduleItem(id) {
       sisterState.schedules = sisterState.schedules.filter(s => s.id !== id);
       sisterState.stats.schedDeleted++;
+      renderSisterMonthCalendar();
       renderCalendar();
       checkAchievements();
       saveAllData();
@@ -3008,7 +4045,11 @@
         });
       }
 
+      renderSisterMonthCalendar();
       renderCalendar();
+      if (!document.getElementById('day-detail-modal').classList.contains('hidden')) {
+        renderDayDetailModal();
+      }
       checkAchievements();
       saveAllData();
     }
@@ -3199,8 +4240,8 @@
         `;
       }).join('');
 
-      const revengeCount = Object.keys(sisterState.helpRequests).length;
-      document.getElementById('revenge-count-badge').textContent = `${revengeCount} 題`;
+      const activeWrongs = Object.values(sisterState.wrongTracker || {}).filter(w => !w.conquered);
+      document.getElementById('revenge-count-badge').textContent = `${activeWrongs.length} 題`;
     }
 
     function openQuizPack(quizId) {
@@ -3214,22 +4255,33 @@
     }
 
     function startRevengeMode() {
-      const helpList = Object.values(sisterState.helpRequests);
-      if (helpList.length === 0) {
-        showToast('目前還沒有求救過的錯題喔！寫題目遇到不懂可以按「🆘 姊姊幫幫我」');
+      const wrongList = Object.values(sisterState.wrongTracker || {}).filter(w => !w.conquered);
+      if (wrongList.length === 0) {
+        showToast('太棒了！目前沒有待消滅的錯題喔！去寫份新測驗挑戰自己吧 ✨');
+        const ws = document.getElementById('quiz-workspace');
+        if (isRevengeMode && ws) {
+          ws.innerHTML = `
+            <div class="text-center py-14 text-[#15803D]">
+              <div class="text-5xl mb-3">🎉</div>
+              <p class="font-black text-lg">錯題全部消滅光光啦！(ﾉ>ω<)ﾉ</p>
+              <p class="text-xs text-[#8E6D7C] mt-1">以後測驗有寫錯的題目會自動收到這裡讓你復仇喔！</p>
+            </div>
+          `;
+        }
         return;
       }
       isRevengeMode = true;
       activeQuizId = 'revenge';
       renderQuizPackList();
-      const qs = helpList.map(h => ({
-        id: h.qId,
-        question: h.question,
-        options: h.options,
-        answer: h.answer,
-        explanation: h.explanation
+      const qs = wrongList.map(w => ({
+        id: w.qId,
+        question: w.question,
+        options: w.options,
+        answer: w.answer,
+        explanation: w.explanation,
+        wrongCount: w.wrongCount || 1
       }));
-      renderQuizQuestions('🔥 錯題大復仇專區（曾求救過的題目）', qs, true, null);
+      renderQuizQuestions(`🔥 錯題大復仇專區（待消滅 ${qs.length} 題｜寫對就移出！）`, qs, true, null);
     }
 
     function getQuizDraftKey(revenge) {
@@ -3340,6 +4392,7 @@
                 <div class="flex items-start justify-between gap-2 mb-3">
                   <div class="font-bold text-sm text-[#5A3E4B] leading-relaxed">
                     <span class="inline-block px-2 py-0.5 rounded-lg bg-[#FFE4EC] text-[#D6336C] font-black mr-1.5">Q${idx + 1}</span>
+                    ${revenge && q.wrongCount ? `<span class="inline-block px-2 py-0.5 rounded-lg bg-rose-100 text-rose-600 text-xs font-black mr-1.5">已錯 ${q.wrongCount} 次</span>` : ''}
                     ${escapeHTML(q.question)}
                   </div>
                 </div>
@@ -3419,6 +4472,10 @@
         const h = sisterState.helpRequests[qId];
         return { q: { id: h.qId, question: h.question, options: h.options, answer: h.answer, explanation: h.explanation }, pack: { id: h.quizId, title: h.quizTitle } };
       }
+      if (sisterState.wrongTracker && sisterState.wrongTracker[qId]) {
+        const w = sisterState.wrongTracker[qId];
+        return { q: { id: w.qId, question: w.question, options: w.options, answer: w.answer, explanation: w.explanation }, pack: { id: w.quizId, title: w.quizTitle } };
+      }
       return null;
     }
 
@@ -3486,9 +4543,12 @@
       const submitBtn = document.getElementById('btn-submit-quiz');
       if (submitBtn && submitBtn.disabled) return;
 
+      const activePack = !revenge ? adminState.quizzes.find(q => q.id === activeQuizId) : null;
       const questions = revenge
-        ? Object.values(sisterState.helpRequests).map(h => ({ id: h.qId, answer: h.answer, explanation: h.explanation, options: h.options }))
-        : (adminState.quizzes.find(q => q.id === activeQuizId)?.questions || []);
+        ? Object.values(sisterState.wrongTracker || {}).filter(w => !w.conquered).map(w => ({
+            id: w.qId, question: w.question, answer: w.answer, explanation: w.explanation, options: w.options
+          }))
+        : (activePack?.questions || []);
 
       if (questions.length === 0) return;
 
@@ -3516,8 +4576,12 @@
         if (!ok) return;
       }
 
+      if (!sisterState.wrongTracker) sisterState.wrongTracker = {};
+      const today = getTodayStr();
       const labels = ['A', 'B', 'C', 'D'];
       let correct = 0;
+      let conqueredNow = 0;
+      let stillWrongNow = 0;
       const answers = {};
 
       questions.forEach((q, idx) => {
@@ -3528,13 +4592,52 @@
         const isRight = val === correctAns;
         if (isRight) correct++;
 
+        if (revenge) {
+          const entry = sisterState.wrongTracker[q.id];
+          if (entry) {
+            if (isRight) {
+              entry.conquered = true;
+              entry.conqueredAt = today;
+              conqueredNow++;
+              sisterState.stats.wrongConquered = (sisterState.stats.wrongConquered || 0) + 1;
+            } else {
+              entry.wrongCount = (entry.wrongCount || 1) + 1;
+              entry.conquered = false;
+              entry.lastWrongAt = today;
+              stillWrongNow++;
+            }
+          }
+        } else if (!isRight) {
+          // 一般測驗寫錯：自動收錄進錯題復仇並累計錯題次數，同步傳給姊姊看
+          const existing = sisterState.wrongTracker[q.id];
+          if (existing) {
+            existing.wrongCount = (existing.wrongCount || 0) + 1;
+            existing.conquered = false;
+            existing.lastWrongAt = today;
+          } else {
+            sisterState.wrongTracker[q.id] = {
+              qId: q.id,
+              quizId: activePack ? activePack.id : '',
+              quizTitle: activePack ? activePack.title : '測驗題組',
+              question: q.question,
+              options: q.options,
+              answer: correctAns,
+              explanation: q.explanation || '',
+              wrongCount: 1,
+              conquered: false,
+              lastWrongAt: today
+            };
+          }
+        }
+
         const expEl = document.getElementById(`exp-q-${idx}`);
         if (expEl) {
           expEl.classList.remove('hidden');
+          const statusMsg = isRight
+            ? (revenge ? '⭕ 復仇成功！這題已消滅並移出錯題清單 ٩(ˊᗜˋ*)و' : '⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و')
+            : `❌ 答錯囉～你的作答：${val >= 0 && labels[val] ? `(${labels[val]})` : '未作答'}｜正確答案是 (${labels[correctAns]}) ${escapeHTML(q.options[correctAns])}${revenge ? '（這題會繼續留在錯題復仇中喔！）' : '（已自動加入🔥錯題大復仇！）'}`;
           expEl.innerHTML = `
-            <div class="font-black ${isRight ? 'text-[#15803D]' : 'text-rose-500'}">
-              ${isRight ? '⭕ 答對了！好棒喔 ٩(ˊᗜˋ*)و' : `❌ 答錯囉～你的作答：${val >= 0 && labels[val] ? `(${labels[val]})` : '未作答'}｜正確答案是 (${labels[correctAns]}) ${escapeHTML(q.options[correctAns])}`}
-            </div>
+            <div class="font-black ${isRight ? 'text-[#15803D]' : 'text-rose-500'}">${statusMsg}</div>
             <div class="text-[#5A3E4B]"><b>📖 詳解：</b>${escapeHTML(q.explanation || '無詳解')}</div>
           `;
         }
@@ -3553,7 +4656,6 @@
       }
 
       // 檢查今日是否有休息或讀書
-      const today = getTodayStr();
       const todaySched = sisterState.schedules.filter(s => s.date === today);
       if (todaySched.some(s => s.type === 'rest')) sisterState.stats.quizAfterRest++;
       if (todaySched.some(s => s.type === 'study' && s.completed)) sisterState.stats.studyAndQuizSameDay++;
@@ -3567,22 +4669,27 @@
         };
         renderQuizPackList();
         // 送出後立即切換為鎖定檢視模式，不能再次作答或送出
-        const pack = adminState.quizzes.find(q => q.id === activeQuizId);
-        if (pack) {
-          renderQuizQuestions(pack.title, pack.questions, false, sisterState.quizResults[activeQuizId]);
+        if (activePack) {
+          renderQuizQuestions(activePack.title, activePack.questions, false, sisterState.quizResults[activeQuizId]);
         }
+        showToast(`批改完成！答對 ${correct} / ${questions.length} 題 ✨`);
       } else if (revenge) {
+        renderQuizPackList();
         if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.className = 'px-5 py-2.5 rounded-2xl bg-[#FFF0F5] border-2 border-[#FFD1DC] text-[#8E6D7C] font-black text-sm cursor-not-allowed';
-          submitBtn.textContent = '✅ 本次復仇已批改';
+          submitBtn.disabled = false;
+          submitBtn.setAttribute('onclick', 'startRevengeMode()');
+          submitBtn.className = 'btn-cute px-6 py-2.5 rounded-2xl bg-gradient-to-r from-[#FB7185] to-[#F43F5E] text-white font-black text-sm shadow';
+          submitBtn.textContent = stillWrongNow > 0 ? `🔥 繼續挑戰剩餘 ${stillWrongNow} 題錯題` : '🎉 全部錯題已消滅！';
         }
         document.querySelectorAll('#quiz-questions-container input[type="radio"]').forEach(el => {
           el.disabled = true;
         });
+        showToast(
+          stillWrongNow > 0
+            ? `🔥 消滅了 ${conqueredNow} 題錯題！還有 ${stillWrongNow} 題留在復仇清單中繼續加油！`
+            : `🎉 太強啦！本次 ${conqueredNow} 題錯題全數消滅移出清單！`
+        );
       }
-
-      showToast(`批改完成！答對 ${correct} / ${questions.length} 題 ✨`);
       checkAchievements();
       saveAllData();
     }
@@ -3635,7 +4742,9 @@
 
     function unlockSingleAchievement(ach) {
       const ch = getCharacterById(ach.charId);
-      const pool = ach.category === 'study' ? ch.lines.milestone : ch.lines.daily;
+      const pool = (ch.lines.achievement && ch.lines.achievement.length > 0)
+        ? ch.lines.achievement
+        : (ach.category === 'study' ? ch.lines.milestone : ch.lines.daily);
       const quote = pool[ach.id % pool.length];
 
       sisterState.unlockedAchievements[ach.id] = {
@@ -3771,9 +4880,10 @@
           : 'tb-filter-btn btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FFF0F5] text-[#5A3E4B] border border-[#FFD1DC]';
       });
 
+      const totalAch = ACHIEVEMENTS.length;
       const totalUnlocked = Object.keys(sisterState.unlockedAchievements).length;
-      const pct = Math.round((totalUnlocked / 200) * 100);
-      document.getElementById('toybox-progress-text').textContent = `${totalUnlocked} / 200 (${pct}%)`;
+      const pct = Math.round((totalUnlocked / totalAch) * 100);
+      document.getElementById('toybox-progress-text').textContent = `${totalUnlocked} / ${totalAch} (${pct}%)`;
       document.getElementById('toybox-progress-bar').style.width = `${pct}%`;
 
       const filtered = ACHIEVEMENTS.filter(a => {
@@ -3820,6 +4930,8 @@
        14. 『🖼️推角們的藝廊🖼️』（嚴格防劇透 Canvas 逐格裁切繪製）
        ===================================================================== */
     function renderGallery() {
+      reconcileGalleryProgressWithImages();
+      renderSisterGrandReward();
       const grid = document.getElementById('gallery-grid');
       document.getElementById('gallery-tokens-display').textContent = sisterState.tokens;
 
@@ -3939,7 +5051,14 @@
 
       sisterState.tokens -= 1;
       unlocked.push(tileIdx);
-      sisterState.stats.tilesUnlocked++;
+      // 同步寫入標題防遺失備援表，確保藝廊進度只增不減
+      if (!sisterState.galleryProgressByTitle) sisterState.galleryProgressByTitle = {};
+      const titleKey = String(imgObj.title || '').trim();
+      if (titleKey) {
+        const curByTitle = Array.isArray(sisterState.galleryProgressByTitle[titleKey]) ? sisterState.galleryProgressByTitle[titleKey] : [];
+        sisterState.galleryProgressByTitle[titleKey] = Array.from(new Set([...curByTitle, ...unlocked])).sort((a, b) => a - b);
+      }
+      sisterState.stats.tilesUnlocked = Math.max((sisterState.stats.tilesUnlocked || 0) + 1, countTotalUnlockedGalleryTiles(sisterState.galleryProgress));
 
       if (unlocked.length === totalTiles) {
         sisterState.stats.galleryCompleted++;
@@ -3980,10 +5099,11 @@
       document.getElementById('admin-ov-tokens-sub').textContent = `累計獲得 ${totalEarned} 枚代幣`;
 
       // 2. 成就達成數
+      const totalAch = ACHIEVEMENTS.length;
       const achCount = Object.keys(sisterState.unlockedAchievements || {}).length;
-      const achPct = Math.round((achCount / 200) * 100);
+      const achPct = Math.round((achCount / totalAch) * 100);
       const loginDays = (sisterState.stats && Array.isArray(sisterState.stats.loginDays)) ? sisterState.stats.loginDays.length : 0;
-      document.getElementById('admin-ov-ach').textContent = `${achCount} / 200 個`;
+      document.getElementById('admin-ov-ach').textContent = `${achCount} / ${totalAch} 個`;
       document.getElementById('admin-ov-ach-bar').style.width = `${achPct}%`;
       document.getElementById('admin-ov-ach-sub').textContent = `完成度 ${achPct}% · 累計簽到 ${loginDays} 天`;
 
@@ -4022,10 +5142,22 @@
         renderAdminPublishedQuizzes();
         renderAdminQuizPhotos();
       }
-      if (tab === 'help-board') renderAdminHelpBoard();
-      if (tab === 'calendar-view') renderAdminCalendar();
+      if (tab === 'help-board') {
+        renderAdminHelpBoard();
+        renderAdminWrongBoard();
+      }
+      if (tab === 'calendar-view') {
+        renderSubjectSuggestions();
+        renderAdminCalendar();
+        renderAdminExamEvents();
+        renderAdminHomeworks();
+        renderAdminExamPanel();
+      }
       if (tab === 'avatars') renderAdminAvatars();
-      if (tab === 'gallery-admin') renderAdminGallery();
+      if (tab === 'gallery-admin') {
+        renderAdminGrandReward();
+        renderAdminGallery();
+      }
       if (tab === 'feedback-admin') renderAdminFeedbackList();
     }
 
@@ -4220,6 +5352,7 @@ She has lived in Taipei _____ 2020.
 
     // --- C. 妹妹行事曆檢視區 ---
     function renderAdminCalendar() {
+      renderAdminMonthCalendar();
       const filterDate = document.getElementById('admin-cal-date').value;
       const items = sisterState.schedules
         .filter(s => !filterDate || s.date === filterDate)
@@ -4331,7 +5464,17 @@ She has lived in Taipei _____ 2020.
     function updateAdminGalleryMeta(idx, field, val) {
       const item = adminState.galleryImages[idx];
       if (!item) return;
+      const oldTitle = String(item.title || '').trim();
       item[field] = val;
+      if (field === 'title' && oldTitle && sisterState.galleryProgressByTitle && sisterState.galleryProgressByTitle[oldTitle]) {
+        const newTitle = String(val || '').trim();
+        if (newTitle && newTitle !== oldTitle) {
+          sisterState.galleryProgressByTitle[newTitle] = Array.from(new Set([
+            ...(sisterState.galleryProgressByTitle[newTitle] || []),
+            ...(sisterState.galleryProgressByTitle[oldTitle] || [])
+          ])).sort((a, b) => a - b);
+        }
+      }
       saveLocalOnly();
       syncGalleryImageToCloud(item, idx);
       renderAdminSisterOverview();
@@ -4548,16 +5691,12 @@ She has lived in Taipei _____ 2020.
           const parsed = JSON.parse(ev.target.result);
           if (isAdminMode && sisterUnlocked) {
             if (parsed.packType === 'SISTER_PROGRESS_REPORT') {
-              // 姊姊端匯入妹妹進度：絕不覆蓋姊姊題庫與圖庫
+              // 姊姊端匯入妹妹進度：聯集合併藝廊與成就，絕不覆蓋姊姊題庫與圖庫
               const incoming = parsed.data || {};
-              sisterState = { ...sisterState, ...incoming, stats: { ...sisterState.stats, ...(incoming.stats || {}) } };
-              Object.keys(adminState.resolvedHelpMap).forEach(qId => {
-                if (sisterState.helpRequests[qId]) {
-                  sisterState.helpRequests[qId].status = 'resolved';
-                  sisterState.helpRequests[qId].adminNote = adminState.resolvedHelpMap[qId].adminNote || '';
-                }
-              });
-              await saveAllData('sister');
+              mergeIncomingSisterState(incoming, { mode: 'import' });
+              applyResolvedHelpToSister();
+              hasLoadedSisterFromCloud = true;
+              await saveAllData('sister', true);
               updateTopNav();
               renderAdminSisterOverview();
               if (currentAdminTab === 'help-board') renderAdminHelpBoard();
@@ -4574,7 +5713,8 @@ She has lived in Taipei _____ 2020.
               if (incoming.resolvedHelpMap) {
                 adminState.resolvedHelpMap = { ...adminState.resolvedHelpMap, ...incoming.resolvedHelpMap };
               }
-              await saveAllData('adminCore');
+              hasLoadedAdminFromCloud = true;
+              await saveAllData('adminCore', true);
               await syncAllAdminMediaToCloud();
               switchAdminTab(currentAdminTab || 'quiz-maker');
               showToast('📥 已成功還原姊姊補給包備份並同步至雲端 ✨');
@@ -4609,17 +5749,20 @@ She has lived in Taipei _____ 2020.
               await syncAllAdminMediaToCloud();
               showToast('🎁 姊姊的補給包匯入成功並已同步至雲端！快去看看新題目或領取錯題獎勵吧！');
             } else if (parsed.packType === 'SISTER_PROGRESS_REPORT') {
-              // 妹妹端匯入舊版進度檔，無痛接續先前的行事曆、代幣、成就與藝廊進度並搬家到雲端
+              // 妹妹端匯入舊版進度檔，聯集合併保留原本與匯入的所有藝廊方塊與成就並同步至雲端
               const incoming = parsed.data || {};
-              sisterState = { ...sisterState, ...incoming, stats: { ...sisterState.stats, ...(incoming.stats || {}) } };
+              mergeIncomingSisterState(incoming, { mode: 'import' });
               applyResolvedHelpToSister();
+              hasLoadedSisterFromCloud = true;
               updateTopNav();
               renderDutyBoard();
+              renderSisterMonthCalendar();
               renderCalendar();
+              renderSisterHomeworks();
               renderQuizPackList();
               if (currentSisterTab === 'toybox') renderToybox();
               if (currentSisterTab === 'gallery') renderGallery();
-              await saveAllData('sister');
+              await saveAllData('sister', true);
               showToast('✨ 舊版進度匯入成功並已同步至雲端！已接續你原本的行事曆、代幣、成就與藝廊紀錄！');
             } else {
               showToast('檔案類型無法辨識，請確認是否為「給妹妹的補給包」或「妹妹進度回報」JSON 檔 (´･ω･`)', 'error');
@@ -4702,6 +5845,9 @@ She has lived in Taipei _____ 2020.
       renderSisterQuizPhotos();
       updateAdminNotificationBadges();
       if (uploaded > 0) {
+        sisterState.stats.quizPhotosUploaded = (sisterState.stats.quizPhotosUploaded || 0) + uploaded;
+        checkAchievements();
+        saveAllData('sister');
         showToast(`✨ 已成功傳送 ${uploaded} 張照片給姊姊出題囉！`);
       } else {
         showToast('照片讀取失敗，請確認檔案格式後再試一次 (´;ω;`)', 'error');
@@ -4909,7 +6055,9 @@ She has lived in Taipei _____ 2020.
       renderSisterFeedbackList();
       updateTopNav();
       updateAdminNotificationBadges();
-      await saveLocalOnly();
+      sisterState.stats.feedbackSubmitted = (sisterState.stats.feedbackSubmitted || 0) + 1;
+      checkAchievements();
+      await saveAllData('sister');
       await syncIssueReportToCloud(reportObj);
       showToast('📮 回報已送出！姊姊在後台會馬上收到喔！(ﾉ>ω<)ﾉ');
     }
@@ -5050,6 +6198,1223 @@ She has lived in Taipei _____ 2020.
       updateTopNav();
       updateAdminNotificationBadges();
       showToast('已刪除該則問題回報 🗑️');
+    }
+
+
+    /* =====================================================================
+       19. 常用科目記憶引擎 ＆ 放大版月曆 ＆「當日行程詳細小視窗」
+       ===================================================================== */
+    const DEFAULT_SUBJECTS = ['國文', '英文', '數學'];
+
+    function normalizeExamMeta(raw) {
+      const m = raw || {};
+      const start = m.examStartDate || m.examDate || '';
+      let end = m.examEndDate || start;
+      if (start && end && end < start) end = start;
+      return {
+        examName: m.examName || '下次段考',
+        examStartDate: start,
+        examEndDate: end
+      };
+    }
+
+    function getAllRememberedSubjects() {
+      const seen = new Set(DEFAULT_SUBJECTS);
+      const result = [...DEFAULT_SUBJECTS];
+      const pushSub = (s) => {
+        const clean = String(s || '').trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          result.push(clean);
+        }
+      };
+      (sisterState.customSubjects || []).forEach(pushSub);
+      (sisterState.homeworks || []).forEach(h => pushSub(h.subject));
+      (examEvents || []).forEach(ev => pushSub(ev.subject));
+      return result;
+    }
+
+    function rememberSubject(sub) {
+      const clean = String(sub || '').trim();
+      if (!clean || DEFAULT_SUBJECTS.includes(clean)) return;
+      if (!Array.isArray(sisterState.customSubjects)) sisterState.customSubjects = [];
+      if (!sisterState.customSubjects.includes(clean)) {
+        sisterState.customSubjects.push(clean);
+        renderSubjectSuggestions();
+      }
+    }
+
+    function removeCustomSubject(sub) {
+      if (!Array.isArray(sisterState.customSubjects)) return;
+      sisterState.customSubjects = sisterState.customSubjects.filter(s => s !== sub);
+      renderSubjectSuggestions();
+      saveAllData();
+    }
+
+    function pickSubjectChip(inputId, subject) {
+      const el = document.getElementById(inputId);
+      if (el) {
+        el.value = subject;
+        el.focus();
+      }
+    }
+
+    function renderSubjectSuggestions() {
+      const subs = getAllRememberedSubjects();
+      const dl = document.getElementById('subject-suggestions');
+      if (dl) {
+        dl.innerHTML = subs.map(s => `<option value="${escapeHTML(s)}"></option>`).join('');
+      }
+
+      const buildChips = (inputId, allowRemove) => subs.map(s => {
+        const safeSub = escapeHTML(s).replace(/'/g, '&#39;');
+        const isCustom = !DEFAULT_SUBJECTS.includes(s) && (sisterState.customSubjects || []).includes(s);
+        return `
+          <span class="inline-flex items-center rounded-full bg-white border border-[#FFD1DC] text-[11px] font-bold text-[#5A3E4B] overflow-hidden shadow-xs">
+            <button type="button" onclick="pickSubjectChip('${inputId}', '${safeSub}')" class="px-2.5 py-0.5 hover:bg-[#FFF0F5] hover:text-[#D6336C] transition-colors">${escapeHTML(s)}</button>
+            ${allowRemove && isCustom ? `<button type="button" onclick="removeCustomSubject('${safeSub}')" class="pr-1.5 pl-0.5 py-0.5 text-rose-400 hover:text-rose-600" title="從常用記憶移除">×</button>` : ''}
+          </span>
+        `;
+      }).join('');
+
+      const hwChips = document.getElementById('hw-subject-chips');
+      if (hwChips) hwChips.innerHTML = buildChips('hw-subject', true);
+      const evChips = document.getElementById('examev-subject-chips');
+      if (evChips) evChips.innerHTML = buildChips('exam-ev-subject', false);
+    }
+
+    function parseDateParts(dateStr) {
+      const [y, m, d] = String(dateStr || '').split('-').map(Number);
+      if (!y || !m || !d) return null;
+      return new Date(y, m - 1, d);
+    }
+
+    function getMidtermDayInfo(dateStr) {
+      const m = normalizeExamMeta(examMeta);
+      if (!m.examStartDate || !dateStr) return null;
+      const start = m.examStartDate;
+      const end = m.examEndDate || start;
+      if (dateStr < start || dateStr > end) return null;
+      const dStart = parseDateParts(start);
+      const dEnd = parseDateParts(end);
+      const dCur = parseDateParts(dateStr);
+      if (!dStart || !dEnd || !dCur) return null;
+      const dayNum = Math.round((dCur.getTime() - dStart.getTime()) / 86400000) + 1;
+      const totalDays = Math.round((dEnd.getTime() - dStart.getTime()) / 86400000) + 1;
+      return {
+        examName: m.examName || '下次段考',
+        dayNum,
+        totalDays,
+        shortLabel: totalDays > 1 ? `段考D${dayNum}` : '段考日'
+      };
+    }
+
+    const EXAM_TYPE_META = {
+      quiz: { icon: '📝', label: '平時小考', badgeCls: 'bg-purple-100 text-purple-700 border-purple-200' },
+      practical: { icon: '🎨', label: '術科考', badgeCls: 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200' },
+      midterm: { icon: '🎯', label: '段考科目', badgeCls: 'bg-indigo-100 text-indigo-700 border-indigo-200' }
+    };
+
+    function buildMonthGridHTML(year, monthIdx, selectedDate, role) {
+      const firstDay = new Date(year, monthIdx, 1);
+      const startDow = firstDay.getDay();
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const today = getTodayStr();
+
+      // 依日期分組行程、作業、考試
+      const schedByDate = {};
+      (sisterState.schedules || []).forEach(s => {
+        if (!s.date) return;
+        if (!schedByDate[s.date]) schedByDate[s.date] = [];
+        schedByDate[s.date].push(s);
+      });
+
+      const hwByDate = {};
+      (sisterState.homeworks || []).forEach(h => {
+        if (!h.dueDate) return;
+        if (!hwByDate[h.dueDate]) hwByDate[h.dueDate] = [];
+        hwByDate[h.dueDate].push(h);
+      });
+
+      const examByDate = {};
+      (examEvents || []).forEach(ev => {
+        if (!ev.date) return;
+        if (!examByDate[ev.date]) examByDate[ev.date] = [];
+        examByDate[ev.date].push(ev);
+      });
+
+      let cells = [];
+      for (let i = 0; i < startDow; i++) {
+        cells.push('<div class="min-h-[96px] sm:min-h-[112px] rounded-2xl bg-transparent"></div>');
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mm = String(monthIdx + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const dateStr = `${year}-${mm}-${dd}`;
+        const isSelected = selectedDate === dateStr;
+        const isToday = today === dateStr;
+        const midtermInfo = getMidtermDayInfo(dateStr);
+        const dayScheds = schedByDate[dateStr] || [];
+        const dayHws = hwByDate[dateStr] || [];
+        const dayExams = examByDate[dateStr] || [];
+
+        const cellBorder = isSelected
+          ? 'border-[#F472B6] bg-[#FFF0F5]/80 ring-2 ring-[#FFB7C5]/60'
+          : (midtermInfo
+            ? 'border-purple-300 bg-purple-50/40 hover:border-purple-400'
+            : (isToday
+              ? 'border-[#F472B6] bg-[#FFF8FB]'
+              : 'border-[#FFE4EC] bg-white hover:border-[#FFB7C5]'));
+
+        // 考試標籤（最多顯示 2 筆，其餘顯示 +N）
+        const examPills = [];
+        if (midtermInfo) {
+          examPills.push(`<div class="truncate px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-black leading-tight" title="${escapeHTML(midtermInfo.examName)} 第${midtermInfo.dayNum}天">🎯 ${escapeHTML(midtermInfo.shortLabel)}</div>`);
+        }
+        const maxExamShow = midtermInfo ? 1 : 2;
+        dayExams.slice(0, maxExamShow).forEach(ev => {
+          const meta = EXAM_TYPE_META[ev.type] || EXAM_TYPE_META.quiz;
+          const txt = ev.subject ? `${ev.subject}${ev.title ? '·' + ev.title : ''}` : ev.title;
+          examPills.push(`<div class="truncate px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold leading-tight" title="${escapeHTML(meta.label + '：' + txt)}">${meta.icon} ${escapeHTML(txt)}</div>`);
+        });
+        if (dayExams.length > maxExamShow) {
+          examPills.push(`<div class="text-[9px] font-black text-purple-600 px-1">+還有 ${dayExams.length - maxExamShow} 場考</div>`);
+        }
+
+        // 作業標籤（最多顯示 2 筆，其餘顯示 +N）
+        const hwPills = [];
+        dayHws.slice(0, 2).forEach(h => {
+          const txt = `${h.subject ? h.subject + '·' : ''}${h.content}`;
+          const cls = h.completed
+            ? 'bg-[#DCFCE7] text-[#15803D] line-through opacity-75'
+            : 'bg-amber-100 text-amber-900';
+          hwPills.push(`<div class="truncate px-1.5 py-0.5 rounded-md ${cls} text-[10px] font-bold leading-tight" title="作業：${escapeHTML(txt)}">📋 ${escapeHTML(txt)}</div>`);
+        });
+        if (dayHws.length > 2) {
+          hwPills.push(`<div class="text-[9px] font-black text-amber-700 px-1">+還有 ${dayHws.length - 2} 項作業</div>`);
+        }
+
+        // 行事曆專門一格（固定只佔一格，點擊跳出當日詳細小視窗）
+        const doneScheds = dayScheds.filter(s => s.completed).length;
+        const schedSlotHTML = dayScheds.length > 0
+          ? `<button type="button" onclick="event.stopPropagation(); openDayDetailModal('${role}', '${dateStr}')" class="btn-cute w-full mt-auto px-1.5 py-1 rounded-lg bg-gradient-to-r from-[#FFE4EC] to-[#FFD1DC] hover:from-[#FFB7C5] hover:to-[#F472B6] hover:text-white text-[#D6336C] text-[10px] font-black text-center truncate shadow-xs" title="點擊檢視 ${dateStr} 排定的 ${dayScheds.length} 項行程">📅 行程 ${dayScheds.length} 項${doneScheds > 0 ? ` (${doneScheds}/${dayScheds.length})` : ''}</button>`
+          : '';
+
+        cells.push(`
+          <div onclick="openDayDetailModal('${role}', '${dateStr}')" class="min-h-[96px] sm:min-h-[112px] p-1.5 rounded-2xl border-2 flex flex-col justify-between gap-1 text-left transition-all cursor-pointer overflow-hidden ${cellBorder}">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="inline-flex items-center justify-center ${isToday ? 'w-5 h-5 rounded-full bg-[#F472B6] text-white' : 'text-[#5A3E4B]'} text-xs font-black leading-none">${day}</span>
+                ${isToday ? '<span class="text-[9px] font-black text-[#F472B6]">今天</span>' : ''}
+              </div>
+              <div class="space-y-0.5 min-w-0">
+                ${examPills.join('')}
+                ${hwPills.join('')}
+              </div>
+            </div>
+            ${schedSlotHTML}
+          </div>
+        `);
+      }
+      return cells.join('');
+    }
+
+    function renderSisterMonthCalendar() {
+      const grid = document.getElementById('sister-month-grid');
+      const label = document.getElementById('sister-month-label');
+      if (!grid || !label) return;
+      label.textContent = `${sisterMonthYear}年${sisterMonthIndex + 1}月`;
+      const selected = document.getElementById('calendar-date-picker')?.value || getTodayStr();
+      grid.innerHTML = buildMonthGridHTML(sisterMonthYear, sisterMonthIndex, selected, 'sister');
+    }
+
+    function renderAdminMonthCalendar() {
+      const grid = document.getElementById('admin-month-grid');
+      const label = document.getElementById('admin-month-label');
+      if (!grid || !label) return;
+      label.textContent = `${adminMonthYear}年${adminMonthIndex + 1}月`;
+      const selected = document.getElementById('admin-cal-date')?.value || '';
+      grid.innerHTML = buildMonthGridHTML(adminMonthYear, adminMonthIndex, selected, 'admin');
+    }
+
+    function shiftMonthView(role, delta) {
+      if (role === 'sister') {
+        const d = new Date(sisterMonthYear, sisterMonthIndex + delta, 1);
+        sisterMonthYear = d.getFullYear();
+        sisterMonthIndex = d.getMonth();
+        sisterState.stats.monthBrowsed = (sisterState.stats.monthBrowsed || 0) + 1;
+        renderSisterMonthCalendar();
+        checkAchievements();
+        saveAllData();
+      } else {
+        const d = new Date(adminMonthYear, adminMonthIndex + delta, 1);
+        adminMonthYear = d.getFullYear();
+        adminMonthIndex = d.getMonth();
+        renderAdminMonthCalendar();
+      }
+    }
+
+    function jumpMonthToToday(role) {
+      const now = new Date();
+      const today = getTodayStr();
+      if (role === 'sister') {
+        sisterMonthYear = now.getFullYear();
+        sisterMonthIndex = now.getMonth();
+        document.getElementById('calendar-date-picker').value = today;
+        renderSisterMonthCalendar();
+        renderCalendar();
+      } else {
+        adminMonthYear = now.getFullYear();
+        adminMonthIndex = now.getMonth();
+        document.getElementById('admin-cal-date').value = today;
+        renderAdminCalendar();
+      }
+    }
+
+    // 點擊月曆日期格或「📅 行程」專屬格 -> 跳出當日詳細小視窗！
+    function openDayDetailModal(role, dateStr) {
+      activeDayModalRole = role;
+      activeDayModalDate = dateStr;
+      if (role === 'sister') {
+        sisterState.stats.monthDatePicked = (sisterState.stats.monthDatePicked || 0) + 1;
+        checkAchievements();
+        saveAllData();
+      }
+      renderDayDetailModal();
+      openModal('day-detail-modal');
+    }
+
+    function renderDayDetailModal() {
+      const dateStr = activeDayModalDate;
+      const role = activeDayModalRole;
+      if (!dateStr) return;
+
+      const dObj = parseDateParts(dateStr);
+      const weekNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const weekLabel = dObj ? weekNames[dObj.getDay()] : '';
+      const midtermInfo = getMidtermDayInfo(dateStr);
+
+      document.getElementById('day-modal-title').textContent = `📅 ${dateStr}（${weekLabel}）`;
+      document.getElementById('day-modal-subtitle').textContent = midtermInfo
+        ? `🔥 ${midtermInfo.examName} 第 ${midtermInfo.dayNum} / ${midtermInfo.totalDays} 天！加油加油！`
+        : '這天的讀書行程、考試與截止作業總覽';
+
+      const dayScheds = (sisterState.schedules || [])
+        .filter(s => s.date === dateStr)
+        .sort((a, b) => timeToMins(a.start) - timeToMins(b.start));
+      const dayExams = (examEvents || []).filter(ev => ev.date === dateStr);
+      const dayHws = (sisterState.homeworks || []).filter(h => h.dueDate === dateStr);
+
+      // 1. 行程區塊
+      let schedHTML = '';
+      if (dayScheds.length === 0) {
+        schedHTML = `<div class="text-center py-4 text-xs font-bold text-[#8E6D7C] bg-white rounded-xl border border-dashed border-[#FFD1DC]">這天還沒有排定讀書或休息時段喔 🌸</div>`;
+      } else {
+        schedHTML = dayScheds.map(item => {
+          const isStudy = item.type === 'study';
+          const mins = timeToMins(item.end) - timeToMins(item.start);
+          return `
+            <div class="p-3 rounded-xl border-2 ${item.completed ? 'bg-[#FFF0F5]/60 border-[#FFE4EC] opacity-80' : 'bg-white border-[#FFD1DC]'} flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${role === 'sister'
+                  ? `<button type="button" onclick="toggleScheduleComplete('${item.id}')" class="btn-cute w-6 h-6 rounded-full border-2 shrink-0 flex items-center justify-center text-xs font-black ${item.completed ? 'bg-[#F472B6] border-[#F472B6] text-white' : 'border-[#FFB7C5] bg-white text-transparent'}">✓</button>`
+                  : `<span class="text-sm shrink-0">${item.completed ? '✅' : '⏳'}</span>`
+                }
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isStudy ? 'bg-[#FFE4EC] text-[#D6336C]' : 'bg-[#DCFCE7] text-[#15803D]'}">${isStudy ? '📚 讀書' : '☕ 休息'}</span>
+                    <span class="text-[11px] font-mono font-black text-[#8E6D7C]">${item.start}～${item.end} (${mins}分)</span>
+                  </div>
+                  <div class="text-sm font-bold mt-0.5 break-words ${item.completed ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(item.title)}</div>
+                </div>
+              </div>
+              ${role === 'sister' && isStudy && !item.completed
+                ? `<button type="button" onclick="closeModal('day-detail-modal'); openPomodoro('${item.id}')" class="btn-cute px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#FB7185] to-[#F472B6] text-white text-[11px] font-black shrink-0">🍅 番茄鐘</button>`
+                : ''
+              }
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. 考試區塊
+      let examHTML = '';
+      if (!midtermInfo && dayExams.length === 0) {
+        examHTML = `<div class="text-xs text-[#8E6D7C] font-bold bg-white/70 p-3 rounded-xl border border-dashed border-purple-200 text-center">這天沒有登記考試喔 ✨</div>`;
+      } else {
+        const rows = [];
+        if (midtermInfo) {
+          rows.push(`<div class="p-2.5 rounded-xl bg-purple-600 text-white text-xs font-black flex items-center justify-between"><span>🎯 ${escapeHTML(midtermInfo.examName)}（第 ${midtermInfo.dayNum} / ${midtermInfo.totalDays} 天）</span><span>加油！</span></div>`);
+        }
+        dayExams.forEach(ev => {
+          const meta = EXAM_TYPE_META[ev.type] || EXAM_TYPE_META.quiz;
+          rows.push(`
+            <div class="p-2.5 rounded-xl bg-white border-2 border-purple-200 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="px-2 py-0.5 rounded-full border font-black mr-1 ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+                ${ev.subject ? `<span class="px-2 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-black mr-1">${escapeHTML(ev.subject)}</span>` : ''}
+                <span class="font-bold text-[#5A3E4B]">${escapeHTML(ev.title || '（未填寫範圍）')}</span>
+              </div>
+              <button type="button" onclick="deleteExamEvent('${ev.id}')" class="text-rose-400 hover:text-rose-600 font-bold shrink-0 px-1">🗑️</button>
+            </div>
+          `);
+        });
+        examHTML = rows.join('');
+      }
+
+      // 3. 作業區塊
+      let hwHTML = '';
+      if (dayHws.length === 0) {
+        hwHTML = `<div class="text-xs text-[#8E6D7C] font-bold bg-white/70 p-3 rounded-xl border border-dashed border-amber-200 text-center">這天沒有截止的老師作業喔 🎉</div>`;
+      } else {
+        hwHTML = dayHws.map(h => `
+          <div class="p-2.5 rounded-xl bg-white border-2 ${h.completed ? 'border-[#86EFAC] opacity-80' : 'border-amber-200'} flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              ${role === 'sister'
+                ? `<button type="button" onclick="toggleHomeworkComplete('${h.id}')" class="btn-cute w-6 h-6 rounded-full border-2 shrink-0 flex items-center justify-center text-xs font-black ${h.completed ? 'bg-[#10B981] border-[#10B981] text-white' : 'border-[#FFB7C5] bg-white text-transparent'}">✓</button>`
+                : `<span>${h.completed ? '✅' : '⏳'}</span>`
+              }
+              <div class="min-w-0">
+                <span class="px-2 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-black mr-1">${escapeHTML(h.subject || '其他')}</span>
+                <span class="font-bold ${h.completed ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(h.content)}</span>
+              </div>
+            </div>
+            <span class="text-[11px] font-black shrink-0 ${h.completed ? 'text-[#15803D]' : 'text-amber-700'}">${h.completed ? '已完成' : '待繳交'}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('day-modal-body').innerHTML = `
+        <div class="space-y-2">
+          <div class="text-sm font-black text-[#D6336C] flex items-center justify-between">
+            <span>📅 當日讀書 ＆ 休息行程</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[#FFE4EC]">${dayScheds.length} 項</span>
+          </div>
+          <div class="space-y-2">${schedHTML}</div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-[#FFE4EC]">
+          <div class="text-sm font-black text-purple-700 flex items-center justify-between">
+            <span>📝 當日考試日程</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-purple-100">${dayExams.length + (midtermInfo ? 1 : 0)} 項</span>
+          </div>
+          <div class="space-y-2">${examHTML}</div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-[#FFE4EC]">
+          <div class="text-sm font-black text-amber-700 flex items-center justify-between">
+            <span>📋 當日截止作業</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100">${dayHws.length} 項</span>
+          </div>
+          <div class="space-y-2">${hwHTML}</div>
+        </div>
+      `;
+
+      const footer = document.getElementById('day-modal-footer');
+      if (role === 'sister') {
+        footer.innerHTML = `
+          <button type="button" onclick="jumpFromModalToSchedule('${dateStr}')" class="btn-cute px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFB7C5] to-[#F472B6] text-white text-xs font-black shadow-sm">
+            ➕ 去下方安排／編輯這天的行程
+          </button>
+          <button type="button" onclick="closeModal('day-detail-modal')" class="btn-cute px-4 py-2 rounded-xl bg-[#FFF0F5] text-[#5A3E4B] text-xs font-bold">關閉</button>
+        `;
+      } else {
+        footer.innerHTML = `
+          <button type="button" onclick="jumpAdminFilterToDate('${dateStr}')" class="btn-cute px-4 py-2 rounded-xl bg-[#F472B6] text-white text-xs font-black shadow-sm">
+            🔍 篩選下方清單看這天
+          </button>
+          <button type="button" onclick="closeModal('day-detail-modal')" class="btn-cute px-4 py-2 rounded-xl bg-[#FFF0F5] text-[#5A3E4B] text-xs font-bold">關閉</button>
+        `;
+      }
+    }
+
+    function jumpFromModalToSchedule(dateStr) {
+      document.getElementById('calendar-date-picker').value = dateStr;
+      renderSisterMonthCalendar();
+      renderCalendar();
+      closeModal('day-detail-modal');
+      const formEl = document.getElementById('schedule-form-title');
+      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const titleInput = document.getElementById('sched-title');
+      if (titleInput) setTimeout(() => titleInput.focus(), 350);
+    }
+
+    function jumpAdminFilterToDate(dateStr) {
+      document.getElementById('admin-cal-date').value = dateStr;
+      renderAdminCalendar();
+      closeModal('day-detail-modal');
+    }
+
+    /* =====================================================================
+       20. 老師交代的作業清單（自由輸入多媒體設計科科目＋完成 +1 代幣）
+       ===================================================================== */
+    function addHomeworkItem() {
+      const subjectEl = document.getElementById('hw-subject');
+      const subject = (subjectEl?.value || '').trim() || '其他';
+      const dueDate = document.getElementById('hw-due-date')?.value || getTodayStr();
+      const contentEl = document.getElementById('hw-content');
+      const content = contentEl ? contentEl.value.trim() : '';
+
+      if (!content) {
+        showToast('請輸入老師交代的作業內容喔！(｡•́︿•̀｡)', 'error');
+        return;
+      }
+
+      rememberSubject(subject);
+      if (!Array.isArray(sisterState.homeworks)) sisterState.homeworks = [];
+      sisterState.homeworks.unshift({
+        id: 'hw-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        subject,
+        content,
+        dueDate,
+        completed: false,
+        rewarded: false,
+        createdAt: getTodayStr()
+      });
+      sisterState.stats.hwAdded = (sisterState.stats.hwAdded || 0) + 1;
+      contentEl.value = '';
+      renderSubjectSuggestions();
+      renderSisterHomeworks();
+      renderSisterMonthCalendar();
+      checkAchievements();
+      saveAllData();
+      showToast(`📋 已記下「${subject}」作業，月曆上也能直接看到囉！`);
+    }
+
+    function toggleHomeworkComplete(hwId) {
+      const item = (sisterState.homeworks || []).find(h => h.id === hwId);
+      if (!item) return;
+      item.completed = !item.completed;
+
+      if (item.completed && !item.rewarded) {
+        item.rewarded = true;
+        sisterState.stats.hwCompleted = (sisterState.stats.hwCompleted || 0) + 1;
+        addTokens(1, `完成「${item.subject}」作業 📋`);
+      } else if (item.completed) {
+        showToast('作業已完成 ✅');
+      }
+
+      renderSisterHomeworks();
+      renderSisterMonthCalendar();
+      if (!document.getElementById('day-detail-modal').classList.contains('hidden')) {
+        renderDayDetailModal();
+      }
+      checkAchievements();
+      saveAllData();
+    }
+
+    function deleteHomeworkItem(hwId) {
+      sisterState.homeworks = (sisterState.homeworks || []).filter(h => h.id !== hwId);
+      renderSisterHomeworks();
+      renderSisterMonthCalendar();
+      if (!document.getElementById('day-detail-modal').classList.contains('hidden')) {
+        renderDayDetailModal();
+      }
+      saveAllData();
+      showToast('已刪除該項作業 🗑️');
+    }
+
+    function renderSisterHomeworks() {
+      const listEl = document.getElementById('sister-hw-list');
+      const badge = document.getElementById('sister-hw-badge');
+      if (!listEl) return;
+
+      const list = (sisterState.homeworks || []).slice().sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+      });
+      const pendingCount = list.filter(h => !h.completed).length;
+      if (badge) badge.textContent = `${pendingCount} 項未完成 / 共 ${list.length} 項`;
+
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs font-bold text-[#8E6D7C] bg-white/60 rounded-2xl border-2 border-dashed border-[#FFD1DC]">目前沒有記錄任何作業喔！老師有交代功課就快寫下來吧 📝</div>`;
+        return;
+      }
+
+      const today = getTodayStr();
+      listEl.innerHTML = list.map(h => {
+        const isOverdue = !h.completed && h.dueDate && h.dueDate < today;
+        const isDueToday = !h.completed && h.dueDate === today;
+        return `
+          <div class="p-3 rounded-2xl border-2 ${h.completed ? 'bg-[#FFF0F5]/60 border-[#FFE4EC] opacity-80' : (isOverdue ? 'bg-rose-50/70 border-rose-300' : 'bg-white border-[#FFD1DC]')} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="toggleHomeworkComplete('${h.id}')" class="btn-cute w-7 h-7 rounded-full border-2 shrink-0 flex items-center justify-center text-sm font-black ${h.completed ? 'bg-[#10B981] border-[#10B981] text-white' : 'border-[#FFB7C5] bg-white text-transparent hover:border-[#F472B6]'}">✓</button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C]">${escapeHTML(h.subject || '其他')}</span>
+                  ${h.dueDate ? `<span class="text-[11px] font-bold ${isOverdue ? 'text-rose-600' : (isDueToday ? 'text-amber-600' : 'text-[#8E6D7C]')}">${isOverdue ? '⚠️ 已過期：' : (isDueToday ? '⏰ 今天截止：' : '期限：')}${escapeHTML(h.dueDate)}</span>` : ''}
+                  ${h.rewarded ? '<span class="text-[10px] font-black text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">+1🪙 已領</span>' : ''}
+                </div>
+                <div class="text-sm font-bold mt-0.5 break-words ${h.completed ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(h.content)}</div>
+              </div>
+            </div>
+            <button type="button" onclick="deleteHomeworkItem('${h.id}')" class="btn-cute px-2.5 py-1.5 rounded-xl bg-[#FFF0F5] text-rose-500 text-xs font-bold shrink-0">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminHomeworks() {
+      const listEl = document.getElementById('admin-hw-list');
+      const badge = document.getElementById('admin-hw-summary-badge');
+      if (!listEl) return;
+
+      const list = (sisterState.homeworks || []).slice().sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+      });
+      const done = list.filter(h => h.completed).length;
+      if (badge) badge.textContent = `${done} / ${list.length} 完成`;
+
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs font-bold text-[#8E6D7C]">妹妹目前沒有新增作業紀錄喔 🌸</div>`;
+        return;
+      }
+
+      const today = getTodayStr();
+      listEl.innerHTML = list.map(h => {
+        const isOverdue = !h.completed && h.dueDate && h.dueDate < today;
+        return `
+          <div class="p-3 rounded-xl bg-white border-2 ${h.completed ? 'border-[#86EFAC]' : (isOverdue ? 'border-rose-300 bg-rose-50/40' : 'border-[#FFE4EC]')} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full font-black bg-[#FFE4EC] text-[#D6336C]">${escapeHTML(h.subject || '其他')}</span>
+                <span class="font-mono font-bold ${isOverdue ? 'text-rose-600' : 'text-[#8E6D7C]'}">期限：${escapeHTML(h.dueDate || '未填')}</span>
+              </div>
+              <div class="font-bold text-sm mt-1 ${h.completed ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(h.content)}</div>
+            </div>
+            <span class="shrink-0 font-black ${h.completed ? 'text-[#15803D]' : (isOverdue ? 'text-rose-600' : 'text-amber-600')}">
+              ${h.completed ? '✅ 已完成' : (isOverdue ? '⚠️ 過期未完' : '⏳ 進行中')}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       20-B. 考試日程引擎（平時小考／術科考／段考各科，雙端同步並顯示於月曆）
+       ===================================================================== */
+    async function addExamEvent(role) {
+      const isAdmin = role === 'admin';
+      const type = document.getElementById(isAdmin ? 'admin-exam-ev-type' : 'exam-ev-type')?.value || 'quiz';
+      const date = document.getElementById(isAdmin ? 'admin-exam-ev-date' : 'exam-ev-date')?.value || getTodayStr();
+      const subEl = document.getElementById(isAdmin ? 'admin-exam-ev-subject' : 'exam-ev-subject');
+      const titleEl = document.getElementById(isAdmin ? 'admin-exam-ev-title' : 'exam-ev-title');
+      const subject = (subEl?.value || '').trim();
+      const title = (titleEl?.value || '').trim();
+
+      if (!subject && !title) {
+        showToast('請至少填寫科目或考試範圍喔！(｡•́︿•̀｡)', 'error');
+        return;
+      }
+
+      if (subject) rememberSubject(subject);
+      const item = {
+        id: 'exev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        date,
+        type,
+        subject: subject || '未分類',
+        title: title || (EXAM_TYPE_META[type]?.label || '考試'),
+        author: isAdmin ? 'admin' : 'sister',
+        createdAt: Date.now()
+      };
+      examEvents.push(item);
+      if (titleEl) titleEl.value = '';
+      await saveLocalOnly();
+      if (fsDb) {
+        try {
+          setCloudStatus('syncing', '🔄 同步考試日程...');
+          await fsDb.collection('examEvents').doc(item.id).set({
+            ...item, updatedAt: Date.now(), clientId: MY_CLIENT_ID
+          });
+          setCloudStatus('ok', '☁️ 雲端即時同步中');
+        } catch (err) {
+          handleCloudError(err, 'addExamEvent');
+        }
+      }
+      if (!isAdmin) saveAllData('sister');
+
+      renderSubjectSuggestions();
+      renderSisterExamEvents();
+      renderAdminExamEvents();
+      renderSisterMonthCalendar();
+      renderAdminMonthCalendar();
+      if (!document.getElementById('day-detail-modal').classList.contains('hidden')) {
+        renderDayDetailModal();
+      }
+      showToast(`📝 已新增考試「${item.subject} · ${item.title}」並顯示於月曆！`);
+    }
+
+    async function deleteExamEvent(id) {
+      examEvents = (examEvents || []).filter(ev => ev.id !== id);
+      await saveLocalOnly();
+      if (fsDb && id) {
+        try {
+          setCloudStatus('syncing', '🔄 同步刪除考試...');
+          await fsDb.collection('examEvents').doc(id).delete();
+          setCloudStatus('ok', '☁️ 雲端即時同步中');
+        } catch (err) {
+          handleCloudError(err, 'deleteExamEvent');
+        }
+      }
+      renderSisterExamEvents();
+      renderAdminExamEvents();
+      renderSisterMonthCalendar();
+      renderAdminMonthCalendar();
+      if (!document.getElementById('day-detail-modal').classList.contains('hidden')) {
+        renderDayDetailModal();
+      }
+      showToast('已刪除該場考試紀錄 🗑️');
+    }
+
+    function buildExamEventsListHTML(list) {
+      if (list.length === 0) {
+        return `<div class="text-center py-5 text-xs font-bold text-[#8E6D7C] bg-white/60 rounded-2xl border-2 border-dashed border-purple-200">目前沒有登記任何平時小考或術科考喔 📝</div>`;
+      }
+      const today = getTodayStr();
+      return list.map(ev => {
+        const meta = EXAM_TYPE_META[ev.type] || EXAM_TYPE_META.quiz;
+        const isPast = ev.date && ev.date < today;
+        const isToday = ev.date === today;
+        return `
+          <div class="p-3 rounded-xl border-2 ${isPast ? 'bg-slate-50 border-slate-200 opacity-75' : (isToday ? 'bg-purple-50 border-purple-400' : 'bg-white border-purple-100')} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full border font-black ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[#FFE4EC] text-[#D6336C] font-black">${escapeHTML(ev.subject || '其他')}</span>
+                <span class="font-mono font-bold ${isToday ? 'text-purple-700' : 'text-[#8E6D7C]'}">${isToday ? '🔥 今天：' : ''}${escapeHTML(ev.date || '')}</span>
+                ${ev.author === 'admin' ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-black">🔑 姊姊補記</span>' : ''}
+              </div>
+              <div class="font-bold text-sm text-[#5A3E4B] mt-1 break-words">${escapeHTML(ev.title || '')}</div>
+            </div>
+            <button type="button" onclick="deleteExamEvent('${ev.id}')" class="btn-cute px-2 py-1 rounded-lg bg-rose-50 text-rose-500 font-bold shrink-0">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSisterExamEvents() {
+      const box = document.getElementById('sister-examev-list');
+      const badge = document.getElementById('sister-examev-badge');
+      if (!box) return;
+      const today = getTodayStr();
+      const sorted = (examEvents || []).slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+      const upcoming = sorted.filter(ev => !ev.date || ev.date >= today).length;
+      if (badge) badge.textContent = `${upcoming} 場即將到來 / 共 ${sorted.length} 場`;
+      box.innerHTML = buildExamEventsListHTML(sorted);
+    }
+
+    function renderAdminExamEvents() {
+      const box = document.getElementById('admin-examev-list');
+      const badge = document.getElementById('admin-examev-badge');
+      if (!box) return;
+      const sorted = (examEvents || []).slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+      if (badge) badge.textContent = `${sorted.length} 場紀錄`;
+      box.innerHTML = buildExamEventsListHTML(sorted);
+    }
+
+    /* =====================================================================
+       21. 下次段考衝刺（2～3天區間）＆ 進步提醒（雙端即時同步）
+       ===================================================================== */
+    function calcExamCountdownText() {
+      const m = normalizeExamMeta(examMeta);
+      if (!m.examStartDate) return '尚未設定日期';
+      const today = getTodayStr();
+      const dToday = parseDateParts(today);
+      const dStart = parseDateParts(m.examStartDate);
+      const dEnd = parseDateParts(m.examEndDate || m.examStartDate);
+      if (!dToday || !dStart || !dEnd) return '尚未設定日期';
+
+      const name = m.examName || '下次段考';
+      const totalDays = Math.round((dEnd.getTime() - dStart.getTime()) / 86400000) + 1;
+
+      if (today < m.examStartDate) {
+        const diff = Math.round((dStart.getTime() - dToday.getTime()) / 86400000);
+        return `距離「${name}」剩 ${diff} 天`;
+      }
+      if (today >= m.examStartDate && today <= (m.examEndDate || m.examStartDate)) {
+        const dayNum = Math.round((dToday.getTime() - dStart.getTime()) / 86400000) + 1;
+        return totalDays > 1
+          ? `🔥「${name}」第 ${dayNum}/${totalDays} 天加油！`
+          : `🔥「${name}」就是今天加油！`;
+      }
+      const passed = Math.round((dToday.getTime() - dEnd.getTime()) / 86400000);
+      return `「${name}」已結束 ${passed} 天`;
+    }
+
+    function syncExamEndMin(role) {
+      const startEl = document.getElementById(role === 'admin' ? 'admin-exam-start' : 'sister-exam-start');
+      const endEl = document.getElementById(role === 'admin' ? 'admin-exam-end' : 'sister-exam-end');
+      if (!startEl || !endEl || !startEl.value) return;
+      endEl.min = startEl.value;
+      if (!endEl.value || endEl.value < startEl.value) {
+        // 預設幫忙帶成 2 天區間（開始日 + 1 天），使用者可自由改成 1～3 天
+        const d = parseDateParts(startEl.value);
+        if (d) {
+          d.setDate(d.getDate() + 1);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          endEl.value = `${y}-${m}-${day}`;
+        }
+      }
+    }
+
+    async function saveExamMetaFrom(role) {
+      const nameEl = document.getElementById(role === 'admin' ? 'admin-exam-name' : 'sister-exam-name');
+      const startEl = document.getElementById(role === 'admin' ? 'admin-exam-start' : 'sister-exam-start');
+      const endEl = document.getElementById(role === 'admin' ? 'admin-exam-end' : 'sister-exam-end');
+      const examName = (nameEl?.value || '').trim() || '下次段考';
+      const examStartDate = startEl?.value || '';
+      let examEndDate = endEl?.value || examStartDate;
+      if (examStartDate && examEndDate && examEndDate < examStartDate) {
+        examEndDate = examStartDate;
+      }
+
+      examMeta = { examName, examStartDate, examEndDate };
+      await saveLocalOnly();
+      if (fsDb) {
+        try {
+          setCloudStatus('syncing', '🔄 同步段考日期...');
+          await fsDb.collection('appState').doc('examMeta').set({
+            examName, examStartDate, examEndDate, examDate: examStartDate,
+            updatedAt: Date.now(), clientId: MY_CLIENT_ID
+          });
+          setCloudStatus('ok', '☁️ 雲端即時同步中');
+        } catch (err) {
+          handleCloudError(err, 'saveExamMeta');
+        }
+      }
+
+      if (role === 'sister' && examStartDate) {
+        sisterState.stats.examDateSet = (sisterState.stats.examDateSet || 0) + 1;
+        checkAchievements();
+        saveAllData('sister');
+      }
+
+      renderSisterExamPanel();
+      renderAdminExamPanel();
+      renderSisterMonthCalendar();
+      renderAdminMonthCalendar();
+      const rangeStr = examStartDate
+        ? (examEndDate && examEndDate !== examStartDate ? `${examStartDate} ～ ${examEndDate}` : examStartDate)
+        : '';
+      showToast(`🎯 已儲存段考區間：${examName}${rangeStr ? '（' + rangeStr + '）' : ''}`);
+    }
+
+    async function addExamReminder(role) {
+      const inputEl = document.getElementById(role === 'admin' ? 'admin-exam-reminder-input' : 'sister-exam-reminder-input');
+      const text = inputEl ? inputEl.value.trim() : '';
+      if (!text) {
+        showToast('請輸入段考進步提醒內容喔！', 'error');
+        return;
+      }
+
+      const item = {
+        id: 'erem-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        text,
+        author: role === 'admin' ? 'admin' : 'sister',
+        done: false,
+        createdAt: Date.now(),
+        dateText: formatDateTimeNow()
+      };
+      examReminders.unshift(item);
+      inputEl.value = '';
+      await saveLocalOnly();
+
+      if (fsDb) {
+        try {
+          setCloudStatus('syncing', '🔄 同步進步提醒...');
+          await fsDb.collection('examReminders').doc(item.id).set({
+            ...item, updatedAt: Date.now(), clientId: MY_CLIENT_ID
+          });
+          setCloudStatus('ok', '☁️ 雲端即時同步中');
+        } catch (err) {
+          handleCloudError(err, 'addExamReminder');
+        }
+      }
+
+      if (role === 'sister') {
+        sisterState.stats.examReminderAdded = (sisterState.stats.examReminderAdded || 0) + 1;
+        checkAchievements();
+        saveAllData('sister');
+      }
+
+      renderSisterExamPanel();
+      renderAdminExamPanel();
+      showToast(role === 'admin' ? '🔑 已新增姊姊叮嚀，妹妹首頁會立刻顯示喔！' : '🎯 已加入下次段考進步提醒！');
+    }
+
+    async function toggleExamReminderDone(id) {
+      const item = examReminders.find(r => r.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      await saveLocalOnly();
+      if (fsDb) {
+        try {
+          await fsDb.collection('examReminders').doc(item.id).set({
+            ...item, updatedAt: Date.now(), clientId: MY_CLIENT_ID
+          });
+        } catch (err) {
+          handleCloudError(err, 'toggleExamReminderDone');
+        }
+      }
+      if (item.done && currentRole === 'sister' && !isAdminMode) {
+        sisterState.stats.examReminderDone = (sisterState.stats.examReminderDone || 0) + 1;
+        checkAchievements();
+        saveAllData('sister');
+      }
+      renderSisterExamPanel();
+      renderAdminExamPanel();
+    }
+
+    async function deleteExamReminder(id) {
+      examReminders = examReminders.filter(r => r.id !== id);
+      await saveLocalOnly();
+      if (fsDb) {
+        try {
+          await fsDb.collection('examReminders').doc(id).delete();
+        } catch (err) {
+          handleCloudError(err, 'deleteExamReminder');
+        }
+      }
+      renderSisterExamPanel();
+      renderAdminExamPanel();
+      showToast('已刪除該則段考提醒 🗑️');
+    }
+
+    function buildExamReminderListHTML() {
+      if (examReminders.length === 0) {
+        return `<div class="text-center py-4 text-xs font-bold text-[#8E6D7C] bg-[#FFF0F5]/60 rounded-xl border border-dashed border-[#FFD1DC]">還沒寫下次段考的進步提醒喔 🎯</div>`;
+      }
+      return examReminders.map(r => {
+        const isAdminNote = r.author === 'admin';
+        return `
+          <div class="p-2.5 rounded-xl border-2 ${r.done ? 'bg-[#F0FDF4]/70 border-[#DCFCE7] opacity-80' : (isAdminNote ? 'bg-[#FFF0F5] border-[#FFB7C5]' : 'bg-white border-[#FFE4EC]')} flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2 min-w-0">
+              <button type="button" onclick="toggleExamReminderDone('${r.id}')" class="btn-cute mt-0.5 w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center text-[11px] font-black ${r.done ? 'bg-[#10B981] border-[#10B981] text-white' : 'border-[#FFB7C5] bg-white text-transparent'}">✓</button>
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full mb-0.5 ${isAdminNote ? 'bg-rose-500 text-white' : 'bg-[#FFE4EC] text-[#D6336C]'}">
+                  ${isAdminNote ? '🔑 姊姊叮嚀' : '🎀 妹妹提醒'}
+                </span>
+                <div class="text-xs font-bold break-words leading-relaxed ${r.done ? 'line-through text-[#8E6D7C]' : 'text-[#5A3E4B]'}">${escapeHTML(r.text)}</div>
+              </div>
+            </div>
+            <button type="button" onclick="deleteExamReminder('${r.id}')" class="text-rose-400 hover:text-rose-600 text-xs font-bold shrink-0 px-1">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSisterExamPanel() {
+      const m = normalizeExamMeta(examMeta);
+      const cd = document.getElementById('sister-exam-countdown');
+      const nameEl = document.getElementById('sister-exam-name');
+      const startEl = document.getElementById('sister-exam-start');
+      const endEl = document.getElementById('sister-exam-end');
+      const listEl = document.getElementById('sister-exam-reminder-list');
+      if (!listEl) return;
+      if (cd) cd.textContent = calcExamCountdownText();
+      if (nameEl && document.activeElement !== nameEl) nameEl.value = m.examName;
+      if (startEl && document.activeElement !== startEl) startEl.value = m.examStartDate;
+      if (endEl && document.activeElement !== endEl) endEl.value = m.examEndDate;
+      listEl.innerHTML = buildExamReminderListHTML();
+    }
+
+    function renderAdminExamPanel() {
+      const m = normalizeExamMeta(examMeta);
+      const cd = document.getElementById('admin-exam-countdown');
+      const nameEl = document.getElementById('admin-exam-name');
+      const startEl = document.getElementById('admin-exam-start');
+      const endEl = document.getElementById('admin-exam-end');
+      const listEl = document.getElementById('admin-exam-reminder-list');
+      if (!listEl) return;
+      if (cd) cd.textContent = calcExamCountdownText();
+      if (nameEl && document.activeElement !== nameEl) nameEl.value = m.examName;
+      if (startEl && document.activeElement !== startEl) startEl.value = m.examStartDate;
+      if (endEl && document.activeElement !== endEl) endEl.value = m.examEndDate;
+      listEl.innerHTML = buildExamReminderListHTML();
+    }
+
+    /* =====================================================================
+       22. 畫廊特別大獎勵「哇喔這是什麼🫪」（50代幣一次解鎖＋姊姊開關）
+       ===================================================================== */
+    async function syncGrandRewardToCloud() {
+      if (!fsDb) return;
+      try {
+        setCloudStatus('syncing', '🔄 同步特別大獎勵...');
+        await fsDb.collection('appState').doc('grandReward').set({
+          ...grandRewardState,
+          updatedAt: Date.now(),
+          clientId: MY_CLIENT_ID
+        });
+        setCloudStatus('ok', '☁️ 雲端即時同步中');
+      } catch (err) {
+        handleCloudError(err, 'syncGrandRewardToCloud');
+      }
+    }
+
+    function renderSisterGrandReward() {
+      const box = document.getElementById('grand-reward-banner');
+      if (!box) return;
+      const title = grandRewardState.title || '哇喔這是什麼🫪';
+      const cost = Number(grandRewardState.cost) > 0 ? Number(grandRewardState.cost) : 50;
+      const isReady = !!grandRewardState.enabled && !!grandRewardState.dataUrl;
+      const isUnlocked = !!sisterState.grandRewardUnlocked && !!grandRewardState.dataUrl;
+
+      if (isUnlocked) {
+        box.innerHTML = `
+          <div class="p-5 rounded-3xl bg-gradient-to-r from-[#FFF7ED] via-[#FFF0F5] to-[#FDF2F8] border-2 border-[#F472B6] shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">👑</span>
+                <h3 class="text-xl font-black text-[#D6336C]">特別大獎勵：${escapeHTML(title)}</h3>
+              </div>
+              <span class="text-xs font-black px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]">✨ 已解鎖收藏！</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div class="md:col-span-5">
+                <img src="${grandRewardState.dataUrl}" onclick="openGrandRewardLightbox()" class="w-full max-h-72 object-contain rounded-2xl border-2 border-[#FFB7C5] bg-white cursor-pointer shadow-sm" />
+              </div>
+              <div class="md:col-span-7 space-y-3 text-center md:text-left">
+                <p class="text-sm font-bold text-[#5A3E4B] leading-relaxed">
+                  🎉 恭喜你用努力存到的 ${cost} 枚應援代幣，一次解鎖姊姊特別為你準備的超豪華神秘大獎！點擊圖片可以放大細細欣賞喔 (*´∀´)~♥
+                </p>
+                <button type="button" onclick="openGrandRewardLightbox()" class="btn-cute px-6 py-2.5 rounded-2xl bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white text-sm font-black shadow">
+                  🔍 放大欣賞完整大圖
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!isReady) {
+        box.innerHTML = `
+          <div class="p-5 rounded-3xl bg-gradient-to-r from-[#FFF0F5] via-[#FFE4EC]/70 to-[#F3E8FF]/60 border-2 border-dashed border-[#F472B6] shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-20 h-20 rounded-2xl bg-white border-2 border-[#FFB7C5] flex items-center justify-center text-4xl shadow-inner shrink-0 animate-float">🎁</div>
+              <div>
+                <span class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-1">👑 特別大獎勵（需 ${cost} 🪙 一次解鎖）</span>
+                <h3 class="text-xl font-black text-[#D6336C]">${escapeHTML(title)}</h3>
+                <p class="text-xs text-[#8E6D7C] mt-1 leading-relaxed">
+                  姊姊正在秘密籌備這份超特別的大獎中～目前還沒開放解鎖，先努力存滿 <b>${cost} 枚代幣</b>等姊姊打開吧！(ﾉ>ω<)ﾉ
+                </p>
+              </div>
+            </div>
+            <button type="button" disabled class="px-5 py-3 rounded-2xl bg-white/80 border-2 border-[#FFD1DC] text-[#8E6D7C] font-black text-sm cursor-not-allowed shrink-0">
+              🔒 尚未開放解鎖（需 ${cost} 🪙）
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const canAfford = sisterState.tokens >= cost;
+      box.innerHTML = `
+        <div class="p-5 rounded-3xl bg-gradient-to-r from-[#FFE4EC] via-[#FFF0F5] to-[#FEF3C7]/60 border-2 border-[#F472B6] shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FFB7C5] to-[#F472B6] text-white flex items-center justify-center text-4xl shadow-md shrink-0 animate-float">✨</div>
+            <div>
+              <span class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] mb-1">🔓 姊姊已開放解鎖！</span>
+              <h3 class="text-xl font-black text-[#D6336C]">${escapeHTML(title)}</h3>
+              <p class="text-xs text-[#5A3E4B] font-bold mt-1">
+                神秘大獎勵已經抵達！只要一次花費 <b>${cost} 🪙</b> 就能立刻解鎖整張完整大圖！（目前擁有：${sisterState.tokens} 🪙）
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="unlockGrandReward()" class="btn-cute px-6 py-3 rounded-2xl ${canAfford ? 'bg-gradient-to-r from-[#F472B6] to-[#FB7185] text-white shadow-md' : 'bg-white border-2 border-[#FFB7C5] text-[#D6336C]'} font-black text-sm shrink-0">
+            🔓 花費 ${cost} 🪙 一次解鎖！
+          </button>
+        </div>
+      `;
+    }
+
+    function unlockGrandReward() {
+      const cost = Number(grandRewardState.cost) > 0 ? Number(grandRewardState.cost) : 50;
+      const title = grandRewardState.title || '哇喔這是什麼🫪';
+      if (!grandRewardState.enabled || !grandRewardState.dataUrl) {
+        showToast('這項特別大獎勵還沒開放解鎖喔！再等等姊姊吧 🎁', 'error');
+        return;
+      }
+      if (sisterState.grandRewardUnlocked) {
+        openGrandRewardLightbox();
+        return;
+      }
+      if (sisterState.tokens < cost) {
+        showToast(`還差 ${cost - sisterState.tokens} 枚代幣就能解鎖「${title}」囉！繼續加油 🪙`, 'error');
+        return;
+      }
+      const ok = window.confirm(`確定要花費 ${cost} 枚應援代幣，一次解鎖特別大獎勵「${title}」嗎？`);
+      if (!ok) return;
+
+      sisterState.tokens -= cost;
+      sisterState.grandRewardUnlocked = true;
+      sisterState.grandRewardUnlockedAt = getTodayStr();
+      launchConfetti();
+      updateTopNav();
+      renderGallery();
+      checkAchievements();
+      saveAllData('sister');
+      showToast(`🎉 哇喔！！成功解鎖特別大獎勵「${title}」！快點擊放大欣賞吧！`);
+    }
+
+    function openGrandRewardLightbox() {
+      if (!grandRewardState.dataUrl) return;
+      sisterState.stats.lightboxViews++;
+      openSimpleImageLightbox(grandRewardState.dataUrl, `👑 ${grandRewardState.title || '哇喔這是什麼🫪'}`);
+      checkAchievements();
+      saveAllData('sister');
+    }
+
+    function renderAdminGrandReward() {
+      const titleIn = document.getElementById('admin-gr-title-input');
+      const costIn = document.getElementById('admin-gr-cost-input');
+      const preview = document.getElementById('admin-gr-preview-box');
+      const toggleBtn = document.getElementById('admin-gr-toggle-btn');
+      const statusBadge = document.getElementById('admin-gr-sister-status');
+      if (!preview) return;
+
+      if (titleIn && document.activeElement !== titleIn) titleIn.value = grandRewardState.title || '哇喔這是什麼🫪';
+      if (costIn && document.activeElement !== costIn) costIn.value = grandRewardState.cost || 50;
+
+      if (sisterState.grandRewardUnlocked) {
+        statusBadge.textContent = `🎉 妹妹已解鎖（${sisterState.grandRewardUnlockedAt || '已解鎖'}）`;
+        statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[#15803D] font-black';
+      } else {
+        statusBadge.textContent = '🔒 妹妹尚未解鎖';
+        statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-white border border-[#FFD1DC] text-[#8E6D7C] font-black';
+      }
+
+      if (grandRewardState.enabled) {
+        toggleBtn.textContent = '🔓 已開放妹妹解鎖（點此重新鎖定）';
+        toggleBtn.className = 'btn-cute px-4 py-2 rounded-xl bg-[#10B981] text-white text-xs font-black shadow';
+      } else {
+        toggleBtn.textContent = '🔒 目前鎖定中（點此開放解鎖）';
+        toggleBtn.className = 'btn-cute px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-black shadow';
+      }
+
+      if (grandRewardState.dataUrl) {
+        preview.innerHTML = `<img src="${grandRewardState.dataUrl}" onclick="openSimpleImageLightbox(grandRewardState.dataUrl, grandRewardState.title || '哇喔這是什麼🫪')" class="w-full h-full object-contain rounded-xl cursor-pointer" title="點擊放大預覽" />`;
+      } else {
+        preview.innerHTML = `<span class="text-3xl mb-1">🎨</span><span class="text-xs font-bold text-[#8E6D7C]">尚未上傳委託成品圖（妹妹端目前無法解鎖）</span>`;
+      }
+    }
+
+    async function saveGrandRewardMeta() {
+      const title = document.getElementById('admin-gr-title-input')?.value.trim() || '哇喔這是什麼🫪';
+      const cost = Math.max(1, parseInt(document.getElementById('admin-gr-cost-input')?.value, 10) || 50);
+      grandRewardState.title = title;
+      grandRewardState.cost = cost;
+      await saveLocalOnly();
+      await syncGrandRewardToCloud();
+      renderAdminGrandReward();
+      showToast(`👑 已儲存「${title}」設定（需要 ${cost} 🪙）並同步至雲端！`);
+    }
+
+    async function toggleGrandRewardEnabled() {
+      if (!grandRewardState.enabled && !grandRewardState.dataUrl) {
+        showToast('請先上傳委託成品圖，再開放給妹妹解鎖喔！🎨', 'error');
+        return;
+      }
+      grandRewardState.enabled = !grandRewardState.enabled;
+      await saveLocalOnly();
+      await syncGrandRewardToCloud();
+      renderAdminGrandReward();
+      showToast(grandRewardState.enabled ? '🔓 已開放妹妹解鎖「哇喔這是什麼🫪」！' : '🔒 已重新鎖定，妹妹目前無法解鎖');
+    }
+
+    async function handleAdminGrandRewardUpload(e) {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        // 保持高畫質但自動壓縮至 Firestore 單筆 1MB 安全上限（850KB 內）
+        let maxW = 1400;
+        let quality = 0.85;
+        let dataUrl = await compressImageFile(file, maxW, quality);
+        while (dataUrl.length > 850000 && quality > 0.45) {
+          quality -= 0.1;
+          maxW = Math.round(maxW * 0.85);
+          dataUrl = await compressImageFile(file, maxW, quality);
+        }
+        grandRewardState.dataUrl = dataUrl;
+        await saveLocalOnly();
+        await syncGrandRewardToCloud();
+        renderAdminGrandReward();
+        showToast('✨ 委託大圖上傳成功並已同步至雲端！準備好時按下「開放解鎖」即可讓妹妹解鎖！');
+      } catch (err) {
+        console.error('大獎勵圖片上傳失敗:', err);
+        showToast('圖片處理失敗，請稍後再試 (´;ω;`)', 'error');
+      }
+      e.target.value = '';
+    }
+
+    async function clearAdminGrandRewardImage() {
+      grandRewardState.dataUrl = '';
+      grandRewardState.enabled = false;
+      await saveLocalOnly();
+      await syncGrandRewardToCloud();
+      renderAdminGrandReward();
+      showToast('已移除大獎勵圖片並自動恢復鎖定狀態 🔒');
+    }
+
+    /* =====================================================================
+       23. 姊姊端：妹妹錯題紀錄 ＆ 累計錯題次數統計面板
+       ===================================================================== */
+    function setAdminWrongFilter(f) {
+      currentAdminWrongFilter = f;
+      renderAdminWrongBoard();
+    }
+
+    function renderAdminWrongBoard() {
+      const box = document.getElementById('admin-wrong-list');
+      const summary = document.getElementById('admin-wrong-summary-badge');
+      if (!box) return;
+
+      ['all', 'active', 'conquered'].forEach(f => {
+        const btn = document.getElementById(`awf-${f}`);
+        if (!btn) return;
+        btn.className = f === currentAdminWrongFilter
+          ? 'btn-cute px-3.5 py-1.5 rounded-full text-xs font-black bg-[#F472B6] text-white'
+          : 'btn-cute px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-[#FFD1DC] text-[#5A3E4B]';
+      });
+
+      const allWrongs = Object.values(sisterState.wrongTracker || {});
+      const activeCount = allWrongs.filter(w => !w.conquered).length;
+      if (summary) summary.textContent = `${activeCount} 題待復仇 / 共 ${allWrongs.length} 題紀錄`;
+
+      const filtered = allWrongs
+        .filter(w => {
+          if (currentAdminWrongFilter === 'active') return !w.conquered;
+          if (currentAdminWrongFilter === 'conquered') return !!w.conquered;
+          return true;
+        })
+        .sort((a, b) => (b.wrongCount || 1) - (a.wrongCount || 1));
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-xs font-bold text-[#8E6D7C]">目前沒有符合條件的錯題紀錄喔 🌸</div>`;
+        return;
+      }
+
+      const labels = ['A', 'B', 'C', 'D'];
+      box.innerHTML = filtered.map(w => `
+        <div class="p-4 rounded-2xl bg-white border-2 ${w.conquered ? 'border-[#86EFAC]' : 'border-rose-300'} space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-500 text-white">累計答錯 ${w.wrongCount || 1} 次</span>
+              <span class="text-xs font-black px-2.5 py-0.5 rounded-full ${w.conquered ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-amber-100 text-amber-700'}">
+                ${w.conquered ? '✅ 妹妹已寫對消滅' : '🔥 仍在錯題復仇中'}
+              </span>
+            </div>
+            <span class="text-xs text-[#8E6D7C] font-bold">來自：${escapeHTML(w.quizTitle || '測驗')} · 最近答錯 ${escapeHTML(w.lastWrongAt || '')}</span>
+          </div>
+          <div class="text-sm font-black text-[#5A3E4B]">${escapeHTML(w.question)}</div>
+          <div class="text-xs text-[#5A3E4B] bg-[#FFF0F5] p-2.5 rounded-xl">
+            <b>正確答案：</b>(${labels[w.answer]}) ${escapeHTML((w.options || [])[w.answer] || '')}<br/>
+            <b>原題詳解：</b>${escapeHTML(w.explanation || '無詳解')}
+          </div>
+        </div>
+      `).join('');
     }
 
     function escapeHTML(str) {
